@@ -128,6 +128,8 @@ export default function Login() {
               <input
                 type="email"
                 placeholder="Email address"
+                   value={email}
+                onChange={(e) => setEmail(e.target.value)}
                 className="w-full p-3 pl-10 border border-gray-200 rounded-xl focus:ring-1 focus:ring-indigo-400 bg-slate-50 focus:outline-2 outline-indigo-400"
               />
             </div>
@@ -138,6 +140,8 @@ export default function Login() {
               <input
                 type="password"
                 placeholder="Password"
+                   value={password}
+                onChange={(e) => setPassword(e.target.value)}
                 className="w-full p-3 pl-10 border border-gray-200 rounded-xl focus:ring-1 focus:ring-indigo-400 focus:outline-2 outline-indigo-400 bg-slate-50"
               />
             </div>
@@ -153,7 +157,7 @@ export default function Login() {
               </span>
             </div>
 
-            <button className="w-full bg-gradient-to-r from-purple-600 to-indigo-500 text-white py-3 rounded-xl font-medium shadow-md hover:opacity-90">
+            <button className="w-full bg-gradient-to-r from-purple-600 to-indigo-500 text-white py-3 rounded-xl font-medium shadow-md hover:opacity-90" onClick={handleLogin}>
               Login
             </button>
 

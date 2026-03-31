@@ -18,6 +18,11 @@ export default function Signup() {
   const [role, setRole] = useState("user");
   const [show, setShow] = useState(false);
 
+  // const [otpSent, setOtpSent] = useState(false);
+  const [otp, setOtp] = useState("");
+  const [verified, setVerified] = useState(false);
+  const [showOtpModal, setShowOtpModal] = useState(false);
+
   const [formData, setFormData] = useState({
     name: "",
     email: "",
@@ -29,6 +34,55 @@ export default function Signup() {
 
   const handleChange = (e) => {
     setFormData({ ...formData, [e.target.name]: e.target.value });
+  };
+
+  const sendOtp = async () => {
+    if (!formData.mobile) {
+      alert("Enter mobile number");
+      return;
+    }
+
+    const mobile = formData.mobile.replace(/\D/g, ""); // clean number
+
+    const res = await fetch("http://localhost:5000/send-otp", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ mobile: mobile }),
+    });
+
+    const data = await res.json();
+
+    if (data.type === "success") {
+      setShowOtpModal(true);
+    } else {
+      alert("OTP send failed");
+    }
+  };
+
+  const verifyOtp = async () => {
+    const mobile = formData.mobile.replace(/\D/g, "");
+
+    const res = await fetch("http://localhost:5000/verify-otp", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        mobile: mobile,
+        otp: otp,
+      }),
+    });
+
+    const data = await res.json();
+
+    if (data.type === "success") {
+      setVerified(true);
+      setShowOtpModal(false);
+    } else {
+      alert("Invalid OTP");
+    }
   };
 
   const handleSignup = async (e) => {
@@ -124,7 +178,7 @@ export default function Signup() {
                   <FaUser className="text-indigo-300 text-sm" />
                 </div>
                 <div>
-                  <p className="font-semibold text-sm">Users</p>
+                  <p className="font-medium text-sm">Users</p>
                   <p className="text-xs text-indigo-300">
                     Book rides & send packages easily.
                   </p>
@@ -136,7 +190,7 @@ export default function Signup() {
                   <FaCar className="text-indigo-300 text-sm" />
                 </div>
                 <div>
-                  <p className="font-semibold text-sm">Drivers</p>
+                  <p className="font-medium text-sm">Drivers</p>
                   <p className="text-xs text-indigo-300">
                     Accept rides & earn daily income.
                   </p>
@@ -153,7 +207,7 @@ export default function Signup() {
                 </div>
 
                 <div className="flex-1">
-                  <p className="font-semibold text-sm">Create Account</p>
+                  <p className="font-medium text-sm">Create Account</p>
                   <p className="text-xs text-indigo-300">
                     Sign up as User or Driver
                   </p>
@@ -169,7 +223,7 @@ export default function Signup() {
                 </div>
 
                 <div className="flex-1">
-                  <p className="font-semibold text-sm">Setup Profile</p>
+                  <p className="font-medium text-sm">Setup Profile</p>
                   <p className="text-xs text-indigo-300">
                     Add details & vehicle
                   </p>
@@ -185,7 +239,7 @@ export default function Signup() {
                 </div>
 
                 <div className="flex-1">
-                  <p className="font-semibold text-sm">Start Using</p>
+                  <p className="font-medium text-sm">Start Using</p>
                   <p className="text-xs text-indigo-300">
                     Book rides or earn instantly
                   </p>
@@ -276,11 +330,31 @@ export default function Signup() {
                 </div>
               </div>
 
-              {/* Phone */}
+              {/* Email */}
               <div>
                 <label className="block text-[10px] font-bold text-slate-500 mb-1 tracking-wider">
-                  PHONE{" "}
+                  EMAIL ADDRESS{" "}
                   <span className="text-slate-400 font-normal">(optional)</span>
+                </label>
+
+                <div className="relative">
+                  <FaEnvelope className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
+                  <input
+                    name="email"
+                    placeholder="you@example.com"
+                    className="w-full p-3 pl-10 border border-gray-200 rounded-xl focus:ring-1 focus:ring-indigo-400 focus:outline-indigo-400 bg-slate-50"
+                    onChange={handleChange}
+                    required
+                  />
+                </div>
+              </div>
+            </div>
+
+            {/* Phone */}
+            <div class="flex gap-2">
+              <div className="w-full">
+                <label className="block text-[10px] font-bold text-slate-500 mb-1 tracking-wider">
+                  PHONE
                 </label>
 
                 <div className="relative">
@@ -293,24 +367,51 @@ export default function Signup() {
                   />
                 </div>
               </div>
-            </div>
+              <button
+                type="button"
+                onClick={sendOtp}
+                className="bg-indigo-500 text-white px-4 rounded-xl"
+              >
+                Send OTP
+              </button>
+              {verified && (
+                <p className="text-green-500 text-xs mt-1">
+                  ✅ Mobile Verified
+                </p>
+              )}
 
-            {/* Email */}
-            <div>
-              <label className="block text-[10px] font-bold text-slate-500 mb-1 tracking-wider">
-                EMAIL ADDRESS
-              </label>
+              {showOtpModal && (
+                <div className="fixed inset-0 bg-black/40 flex justify-end z-50">
+                  <div className="w-full md:w-1/2 h-full bg-white p-8 shadow-2xl">
+                    <h2 className="text-2xl font-bold mb-4">Verify OTP</h2>
 
-              <div className="relative">
-                <FaEnvelope className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
-                <input
-                  name="email"
-                  placeholder="you@example.com"
-                  className="w-full p-3 pl-10 border border-gray-200 rounded-xl focus:ring-1 focus:ring-indigo-400 focus:outline-indigo-400 bg-slate-50"
-                  onChange={handleChange}
-                  required
-                />
-              </div>
+                    <p className="text-sm text-gray-500 mb-6">
+                      Enter OTP sent to {formData.mobile}
+                    </p>
+
+                    <input
+                      type="text"
+                      placeholder="Enter OTP"
+                      className="w-full p-3 border rounded-xl mb-4"
+                      onChange={(e) => setOtp(e.target.value)}
+                    />
+
+                    <button
+                      onClick={verifyOtp}
+                      className="w-full bg-indigo-600 text-white py-3 rounded-xl"
+                    >
+                      Verify OTP
+                    </button>
+
+                    <button
+                      onClick={() => setShowOtpModal(false)}
+                      className="mt-4 text-sm text-gray-400"
+                    >
+                      Cancel
+                    </button>
+                  </div>
+                </div>
+              )}
             </div>
 
             {/* Password */}
