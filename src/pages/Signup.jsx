@@ -1,11 +1,9 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { supabase } from "../supabaseClient";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import {
   FaUser,
-  FaPhone,
-  FaEnvelope,
-  FaLock,
+  FaRegUser,
   FaCar,
   FaUserPlus,
   FaIdCard,
@@ -13,15 +11,58 @@ import {
   FaEye,
   FaEyeSlash,
 } from "react-icons/fa";
+import { MdOutlineEmail } from "react-icons/md";
+import { CiPhone, CiLock  } from "react-icons/ci";
+import { IoCarSportOutline } from "react-icons/io5";
 
 export default function Signup() {
+  const navigate = useNavigate();
   const [role, setRole] = useState("user");
   const [show, setShow] = useState(false);
 
-  // const [otpSent, setOtpSent] = useState(false);
   const [otp, setOtp] = useState("");
   const [verified, setVerified] = useState(false);
   const [showOtpModal, setShowOtpModal] = useState(false);
+  const [showOtpScreen, setShowOtpScreen] = useState(false);
+  const [otpArray, setOtpArray] = useState(new Array(6).fill(""));
+
+  const [timer, setTimer] = useState(30);
+  const [canResend, setCanResend] = useState(false);
+  const [acceptedTerms, setAcceptedTerms] = useState(false);
+
+  const handleOtpChange = (e, index) => {
+    const value = e.target.value.replace(/[^0-9]/g, "");
+
+    const newOtp = [...otpArray];
+
+    // allow empty (delete)
+    newOtp[index] = value || "";
+    setOtpArray(newOtp);
+
+    // move to next input
+    if (index < 5) {
+      e.target.nextSibling.focus();
+    }
+  };
+
+  const handleOtpBackspace = (e, index) => {
+    if (e.key === "Backspace") {
+      const newOtp = [...otpArray];
+
+      // if current box empty → go back
+      if (!otpArray[index] && index > 0) {
+        e.target.previousSibling.focus();
+      }
+
+      // clear current
+      newOtp[index] = "";
+      setOtpArray(newOtp);
+    }
+  };
+
+  const resetOtp = () => {
+    setOtpArray(new Array(6).fill(""));
+  };
 
   const [formData, setFormData] = useState({
     name: "",
@@ -32,113 +73,134 @@ export default function Signup() {
     vehicle_number: "",
   });
 
+  useEffect(() => {
+    let interval;
+
+    if (showOtpScreen && timer > 0) {
+      interval = setInterval(() => {
+        setTimer((prev) => prev - 1);
+      }, 1000);
+    }
+
+    if (timer === 0) {
+      setCanResend(true);
+    }
+
+    return () => clearInterval(interval);
+  }, [timer, showOtpScreen]);
+
   const handleChange = (e) => {
     setFormData({ ...formData, [e.target.name]: e.target.value });
   };
 
   const sendOtp = async () => {
-    if (!formData.mobile) {
-      alert("Enter mobile number");
-      return;
-    }
-
-    const mobile = formData.mobile.replace(/\D/g, ""); // clean number
-
-    const res = await fetch("http://localhost:5000/send-otp", {
+    const res = await fetch("http://localhost:5000/api/auth/send-otp", {
       method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({ mobile: mobile }),
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email: formData.email }),
     });
 
     const data = await res.json();
 
-    if (data.type === "success") {
-      setShowOtpModal(true);
+    if (data.success) {
+      resetOtp();
+      setShowOtpScreen(true);
+      setTimer(30);
+      setCanResend(false);
     } else {
-      alert("OTP send failed");
+      alert(data.message);
     }
   };
 
   const verifyOtp = async () => {
-    const mobile = formData.mobile.replace(/\D/g, "");
-
-    const res = await fetch("http://localhost:5000/verify-otp", {
+    const res = await fetch("http://localhost:5000/api/auth/verify-signup", {
       method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
+      headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        mobile: mobile,
-        otp: otp,
+        ...formData,
+        otp: otpArray.join(""),
+        role,
       }),
     });
 
     const data = await res.json();
 
-    if (data.type === "success") {
+    if (data.success) {
       setVerified(true);
-      setShowOtpModal(false);
+      resetOtp();
+      setShowOtpScreen(false);
+      alert("Email verified successfully");
     } else {
-      alert("Invalid OTP");
+      alert(data.message);
     }
   };
 
   const handleSignup = async (e) => {
     e.preventDefault();
 
-    // 🔍 1. Check email already exist che?
-    const { data: existingUser } = await supabase
-      .from("users")
-      .select("*")
-      .eq("email", formData.email)
-      .single();
-
-    if (existingUser) {
-      alert("Email already registered");
+    if (!verified) {
+      alert("Please verify your email first");
       return;
     }
 
-    // 🔍 2. Check mobile already exist che?
-    const { data: existingMobile } = await supabase
-      .from("users")
-      .select("*")
-      .eq("mobile", formData.mobile)
-      .single();
-
-    if (existingMobile) {
-      alert("Mobile number already registered");
+    // validation
+    if (!formData.name || !formData.email || !formData.password) {
+      alert("Please fill all required fields");
       return;
     }
 
-    // 3. Now signup
-    const { data, error } = await supabase.auth.signUp({
-      email: formData.email,
-      password: formData.password,
+    if (!formData.password) {
+      alert("Password is required");
+      return;
+    }
+
+    if (formData.password.length < 6) {
+      alert("Password must be at least 6 characters");
+      return;
+    }
+
+    const mobileRegex = /^[6-9]\d{9}$/;
+
+    if (!formData.mobile) {
+      alert("Mobile number is required");
+      return;
+    }
+
+    if (!mobileRegex.test(formData.mobile)) {
+      alert("Enter valid 10-digit mobile number starting with 6-9");
+      return;
+    }
+
+    if (!acceptedTerms) {
+      alert("Please accept Terms & Conditions");
+      return;
+    }
+
+    if (
+      role === "driver" &&
+      (!formData.vehicle_type || !formData.vehicle_number)
+    ) {
+      alert("Driver details required");
+      return;
+    }
+
+    const res = await fetch("http://localhost:5000/api/auth/signup", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        ...formData,
+        role,
+      }),
     });
 
-    if (error) {
-      alert(error.message);
-      return;
+    const data = await res.json();
+
+    if (data.success) {
+      alert("Account created successfully");
+      navigate("/login");
+    } else {
+      alert(data.message);
     }
-
-    const user = data.user;
-
-    // 4. Insert
-    await supabase.from("users").insert([
-      {
-        id: user.id,
-        name: formData.name,
-        email: formData.email,
-        mobile: formData.mobile,
-        role: role,
-        vehicle_type: role === "driver" ? formData.vehicle_type : null,
-        vehicle_number: role === "driver" ? formData.vehicle_number : null,
-      },
-    ]);
-
-    alert("Signup Success");
   };
 
   return (
@@ -270,235 +332,279 @@ export default function Signup() {
             </div>
           </div>
 
-          <h2 className="font-bricolage text-3xl sm:text-4xl font-semibold text-gray-800 mb-1">
-            Create account
-          </h2>
+          <div className={showOtpScreen ? "hidden" : "block"}>
+            <h2 className="font-bricolage text-3xl sm:text-4xl font-semibold text-gray-800 mb-1">
+              Create account
+            </h2>
 
-          <p className="text-slate-400 text-sm mb-6">
-            Get started for free. No credit card needed
-          </p>
+            <p className="text-slate-400 text-sm mb-6">
+              Get started for free. No credit card needed
+            </p>
 
-          <form onSubmit={handleSignup} className="space-y-4 min-h-[520px]">
-            {/* Toggle */}
-            <div className="w-full bg-gray-100 p-1 rounded-xl flex">
-              <button
-                type="button"
-                onClick={() => setRole("user")}
-                className={`w-1/2 py-2 rounded-lg text-sm font-bold ${
-                  role === "user"
-                    ? "bg-white shadow text-gray-800"
-                    : "text-gray-500"
-                }`}
-              >
-                User
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setRole("driver")}
-                className={`w-1/2 py-2 rounded-lg text-sm font-bold ${
-                  role === "driver"
-                    ? "bg-white shadow text-gray-800"
-                    : "text-gray-500"
-                }`}
-              >
-                Driver
-              </button>
-            </div>
-
-            {/* Inputs */}
-            <div
-              className={`${
-                role === "driver" ? "grid grid-cols-1 md:grid-cols-2 gap-4" : ""
-              }`}
-            >
-              {/* Full Name */}
-              <div className={`${role === "driver" ? "" : "mb-3"}`}>
-                <label className="block text-[10px] font-bold text-slate-500 mb-1 tracking-wider">
-                  FULL NAME
-                </label>
-
-                <div className="relative">
-                  <FaUser className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
-                  <input
-                    name="name"
-                    placeholder="Jane Doe"
-                    className="w-full p-3 pl-10 border border-gray-200 rounded-xl focus:ring-1 focus:ring-indigo-400 focus:outline-indigo-400 bg-slate-50"
-                    onChange={handleChange}
-                    required
-                  />
-                </div>
-              </div>
-
-              {/* Email */}
-              <div>
-                <label className="block text-[10px] font-bold text-slate-500 mb-1 tracking-wider">
-                  EMAIL ADDRESS{" "}
-                  <span className="text-slate-400 font-normal">(optional)</span>
-                </label>
-
-                <div className="relative">
-                  <FaEnvelope className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
-                  <input
-                    name="email"
-                    placeholder="you@example.com"
-                    className="w-full p-3 pl-10 border border-gray-200 rounded-xl focus:ring-1 focus:ring-indigo-400 focus:outline-indigo-400 bg-slate-50"
-                    onChange={handleChange}
-                    required
-                  />
-                </div>
-              </div>
-            </div>
-
-            {/* Phone */}
-            <div class="flex gap-2">
-              <div className="w-full">
-                <label className="block text-[10px] font-bold text-slate-500 mb-1 tracking-wider">
-                  PHONE
-                </label>
-
-                <div className="relative">
-                  <FaPhone className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
-                  <input
-                    name="mobile"
-                    placeholder="+91 98765 43210"
-                    className="w-full p-3 pl-10 border border-gray-200 rounded-xl focus:ring-1 focus:ring-indigo-400 focus:outline-indigo-400 bg-slate-50"
-                    onChange={handleChange}
-                  />
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={sendOtp}
-                className="bg-indigo-500 text-white px-4 rounded-xl"
-              >
-                Send OTP
-              </button>
-              {verified && (
-                <p className="text-green-500 text-xs mt-1">
-                  ✅ Mobile Verified
-                </p>
-              )}
-
-              {showOtpModal && (
-                <div className="fixed inset-0 bg-black/40 flex justify-end z-50">
-                  <div className="w-full md:w-1/2 h-full bg-white p-8 shadow-2xl">
-                    <h2 className="text-2xl font-bold mb-4">Verify OTP</h2>
-
-                    <p className="text-sm text-gray-500 mb-6">
-                      Enter OTP sent to {formData.mobile}
-                    </p>
-
-                    <input
-                      type="text"
-                      placeholder="Enter OTP"
-                      className="w-full p-3 border rounded-xl mb-4"
-                      onChange={(e) => setOtp(e.target.value)}
-                    />
-
-                    <button
-                      onClick={verifyOtp}
-                      className="w-full bg-indigo-600 text-white py-3 rounded-xl"
-                    >
-                      Verify OTP
-                    </button>
-
-                    <button
-                      onClick={() => setShowOtpModal(false)}
-                      className="mt-4 text-sm text-gray-400"
-                    >
-                      Cancel
-                    </button>
-                  </div>
-                </div>
-              )}
-            </div>
-
-            {/* Password */}
-            <div>
-              <label className="block text-[10px] font-bold text-slate-500 mb-1 tracking-wider">
-                PASSWORD
-              </label>
-
-              <div className="relative">
-                <FaLock className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
-                <input
-                  type={show ? "text" : "password"}
-                  name="password"
-                  placeholder="Min. 8 characters"
-                  className="w-full p-3 pl-10 border border-gray-200 rounded-xl focus:ring-1 focus:ring-indigo-400 focus:outline-indigo-400 bg-slate-50"
-                  onChange={handleChange}
-                  required
-                />
+            <form onSubmit={handleSignup} className="space-y-4 min-h-[520px]">
+              {/* Toggle */}
+              <div className="w-full bg-gray-100 p-1 rounded-xl flex">
+                <button
+                  type="button"
+                  onClick={() => setRole("user")}
+                  className={`w-1/2 py-2 rounded-lg text-sm font-bold ${
+                    role === "user"
+                      ? "bg-white shadow text-gray-800"
+                      : "text-gray-500"
+                  }`}
+                >
+                  User
+                </button>
 
                 <button
                   type="button"
-                  onClick={() => setShow(!show)}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-indigo-500"
+                  onClick={() => setRole("driver")}
+                  className={`w-1/2 py-2 rounded-lg text-sm font-bold ${
+                    role === "driver"
+                      ? "bg-white shadow text-gray-800"
+                      : "text-gray-500"
+                  }`}
                 >
-                  {show ? <FaEyeSlash /> : <FaEye />}
+                  Driver
                 </button>
               </div>
-            </div>
 
-            {/* Driver Fields */}
-            {role === "driver" && (
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <select
-                  name="vehicle_type"
-                  className="w-full p-3 border border-gray-200 rounded-xl focus:ring-1 focus:ring-indigo-400 focus:outline-indigo-400 bg-slate-50"
-                  onChange={handleChange}
-                  required
-                >
-                  <option value="">Select Vehicle</option>
-                  <option value="bike">Bike</option>
-                  <option value="auto">Auto</option>
-                  <option value="mini_truck">Mini Truck</option>
-                </select>
+              {/* Inputs */}
+              <div
+                className={`${
+                  role === "driver"
+                    ? "grid grid-cols-1 md:grid-cols-2 gap-4"
+                    : ""
+                }`}
+              >
+                {/* Full Name */}
+                <div className={`${role === "driver" ? "" : "mb-3"}`}>
+                  <label className="block text-[10px] font-bold text-slate-500 mb-1 tracking-wider">
+                    FULL NAME
+                  </label>
+
+                  <div className="relative">
+                    <FaRegUser className="absolute left-3 top-1/2 -translate-y-1/2 text-indigo-400" />
+                    <input
+                      name="name"
+                      placeholder="Jane Doe"
+                      className="w-full p-3 pl-10 border border-gray-200 rounded-xl focus:ring-1 focus:ring-indigo-400 focus:outline-indigo-400 bg-slate-50"
+                      onChange={handleChange}
+                      required
+                    />
+                  </div>
+                </div>
+
+                {/* Phone */}
+                <div>
+                  <label className="block text-[10px] font-bold text-slate-500 mb-1 tracking-wider">
+                    PHONE
+                  </label>
+
+                  <div className="relative">
+                    <CiPhone  className="absolute left-3 top-1/2 -translate-y-1/2 text-indigo-400 text-[20px]" />
+                    <input
+                      name="mobile"
+                      maxLength="10"
+                      pattern="[6-9]{1}[0-9]{9}"
+                      placeholder="+91 98765 43210"
+                      className="w-full p-3 pl-10 border border-gray-200 rounded-xl focus:ring-1 focus:ring-indigo-400 focus:outline-indigo-400 bg-slate-50"
+                      onChange={handleChange}
+                    />
+                  </div>
+                </div>
+              </div>
+
+              <div class="flex gap-2">
+                {/* Email */}
+                <div className="w-full">
+                  <label className="block text-[10px] font-bold text-slate-500 mb-1 tracking-wider">
+                    EMAIL ADDRESS
+                  </label>
+
+                  <div className="flex gap-2 items-center">
+                    <div className="w-full relative">
+                      <MdOutlineEmail className="absolute left-3 top-1/2 -translate-y-1/2 text-indigo-400 text-[20px]" />
+                      <input
+                        name="email"
+                        placeholder="you@example.com"
+                        disabled={verified}
+                        className={`w-full p-3 pl-10 border border-gray-200 rounded-xl focus:ring-1 focus:ring-indigo-400 focus:outline-indigo-400 bg-slate-50 ${
+                          verified ? "bg-gray-100 cursor-not-allowed" : ""
+                        }`}
+                        onChange={handleChange}
+                        required
+                      />
+                    </div>
+                  </div>
+                </div>
+                {!verified ? (
+                  <button
+                    type="button"
+                    onClick={sendOtp}
+                    className="bg-indigo-500 text-white px-4 rounded-xl"
+                  >
+                    Send OTP
+                  </button>
+                ) : (
+                  <div className="flex items-center gap-2 bg-green-100 text-green-600 px-3 py-2 rounded-xl">
+                    Verified
+                  </div>
+                )}
+              </div>
+
+              {/* Password */}
+              <div>
+                <label className="block text-[10px] font-bold text-slate-500 mb-1 tracking-wider">
+                  PASSWORD
+                </label>
 
                 <div className="relative">
-                  <FaCar className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
+                  <CiLock className="absolute left-3 top-1/2 -translate-y-1/2 text-indigo-400 text-[20px]" />
                   <input
-                    name="vehicle_number"
-                    placeholder="Vehicle Number"
+                    type={show ? "text" : "password"}
+                    name="password"
+                    placeholder="Min. 6 characters"
                     className="w-full p-3 pl-10 border border-gray-200 rounded-xl focus:ring-1 focus:ring-indigo-400 focus:outline-indigo-400 bg-slate-50"
                     onChange={handleChange}
                     required
                   />
+
+                  <button
+                    type="button"
+                    onClick={() => setShow(!show)}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-indigo-500"
+                  >
+                    {show ? <FaEyeSlash /> : <FaEye />}
+                  </button>
                 </div>
               </div>
-            )}
 
-            {/* Checkbox */}
-            <div className="flex items-center gap-2 text-sm text-gray-500">
-              <input type="checkbox" className="accent-indigo-500" />
-              <span>
-                I agree to{" "}
-                <span className="text-indigo-600 font-medium">
-                  Terms of Service
-                </span>{" "}
-                and{" "}
-                <span className="text-indigo-600 font-medium">
-                  Privacy Policy
+              {/* Driver Fields */}
+              {role === "driver" && (
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <select
+                    name="vehicle_type"
+                    className="w-full p-3 border border-gray-200 rounded-xl focus:ring-1 focus:ring-indigo-400 focus:outline-indigo-400 bg-slate-50"
+                    onChange={handleChange}
+                    required
+                  >
+                    <option value="">Select Vehicle</option>
+                    <option value="bike">Bike</option>
+                    <option value="auto">Auto</option>
+                    <option value="mini_truck">Mini Truck</option>
+                  </select>
+
+                  <div className="relative">
+                    <IoCarSportOutline className="absolute left-3 top-1/2 -translate-y-1/2 text-indigo-400 text-[20px]" />
+                    <input
+                      name="vehicle_number"
+                      placeholder="Vehicle Number"
+                      className="w-full p-3 pl-10 border border-gray-200 rounded-xl focus:ring-1 focus:ring-indigo-400 focus:outline-indigo-400 bg-slate-50"
+                      onChange={handleChange}
+                      required
+                    />
+                  </div>
+                </div>
+              )}
+
+              {/* Checkbox */}
+              <div className="flex items-center gap-2 text-sm text-gray-500">
+                <input
+                  type="checkbox"
+                  className="accent-indigo-500"
+                  checked={acceptedTerms}
+                  onChange={(e) => setAcceptedTerms(e.target.checked)}
+                />
+                <span>
+                  I agree to{" "}
+                  <span className="text-indigo-600 font-medium">
+                    Terms of Service
+                  </span>{" "}
+                  and{" "}
+                  <span className="text-indigo-600 font-medium">
+                    Privacy Policy
+                  </span>
                 </span>
-              </span>
-            </div>
+              </div>
 
-            {/* Button */}
-            <button className="w-full bg-gradient-to-r from-purple-600 to-indigo-500 text-white py-3 rounded-xl font-medium shadow-md hover:opacity-90">
-              Create Account
-            </button>
+              {/* Button */}
+              <button className="w-full bg-gradient-to-r from-purple-600 to-indigo-500 text-white py-3 rounded-xl font-medium shadow-md hover:opacity-90">
+                Create Account
+              </button>
 
-            <p className="text-center text-xs text-gray-400">
-              Already have an account?{" "}
-              <Link
-                to={"/"}
-                className="text-indigo-600 cursor-pointer hover:underline font-semibold ml-1"
+              <p className="text-center text-xs text-gray-400">
+                Already have an account?{" "}
+                <Link
+                  to={"/"}
+                  className="text-indigo-600 cursor-pointer hover:underline font-semibold ml-1"
+                >
+                  Login
+                </Link>
+              </p>
+            </form>
+          </div>
+
+          <div className={showOtpScreen ? "block" : "hidden"}>
+            <div className="flex flex-col justify-center h-full px-6 md:px-12">
+              <h2 className="text-2xl font-bold mb-2 text-gray-800">
+                Verify OTP
+              </h2>
+
+              <p className="text-gray-500 mb-6 text-sm">
+                Enter the 6-digit code sent to <br />
+                <span className="font-semibold text-indigo-600">
+                  {formData.email}
+                </span>
+              </p>
+
+              {/* OTP BOXES */}
+              <div className="flex justify-between gap-2 mb-6">
+                {[...Array(6)].map((_, index) => (
+                  <input
+                    key={index}
+                    type="text"
+                    maxLength="1"
+                    value={otpArray[index]}
+                    className="w-12 h-12 md:w-14 md:h-14 text-center text-xl font-semibold border border-gray-300 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:outline-none"
+                    onChange={(e) => handleOtpChange(e, index)}
+                    onKeyDown={(e) => handleOtpBackspace(e, index)}
+                  />
+                ))}
+              </div>
+
+              {/* VERIFY BUTTON */}
+              <button
+                onClick={verifyOtp}
+                className="bg-gradient-to-r from-purple-600 to-indigo-500 text-white py-3 rounded-xl font-semibold shadow-md hover:opacity-90 transition"
               >
-                Login
-              </Link>
-            </p>
-          </form>
+                Verify OTP
+              </button>
+
+              {/* RESEND */}
+              <p className="text-sm text-gray-400 text-center mt-4">
+                Didn’t receive code?{" "}
+                {canResend ? (
+                  <span
+                    onClick={sendOtp}
+                    className="text-indigo-600 font-medium cursor-pointer"
+                  >
+                    Resend
+                  </span>
+                ) : (
+                  <span className="text-gray-400">Resend in {timer}s</span>
+                )}
+              </p>
+
+              {/* BACK BUTTON */}
+              <button
+                onClick={() => setShowOtpScreen(false)}
+                className="mt-4 text-sm text-gray-400 hover:text-gray-600"
+              >
+                ← Back to form
+              </button>
+            </div>
+          </div>
         </div>
       </div>
     </div>

@@ -4,6 +4,8 @@ import { BrowserRouter, Routes, Route } from "react-router-dom";
 import Signup from "./pages/Signup";
 import Login from "./pages/Login";
 import './index.css'
+import Home from './components/user/Home';
+import DriverHome from './components/Driver/Home';
 
 const root = ReactDOM.createRoot(document.getElementById('root'));
 root.render(
@@ -12,9 +14,8 @@ root.render(
       <Routes>
         <Route path="/" element={<Login />} />
         <Route path="/signup" element={<Signup />} />
-
-        <Route path="/user" element={<h1>User Dashboard</h1>} />
-        <Route path="/driver" element={<h1>Driver Dashboard</h1>} />
+        <Route path="/user" element={<Home />} />
+        <Route path="/driver" element={<DriverHome />} />
         <Route path="/admin" element={<h1>Admin Panel</h1>} />
       </Routes>
     </BrowserRouter>

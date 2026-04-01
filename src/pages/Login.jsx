@@ -2,7 +2,9 @@ import { useState } from "react";
 import { supabase } from "../supabaseClient";
 import { useNavigate } from "react-router-dom";
 import { Link } from "react-router-dom";
-import { FaShieldAlt, FaBolt, FaEnvelope, FaLock } from "react-icons/fa";
+import { FaShieldAlt, FaBolt } from "react-icons/fa";
+import { MdOutlineEmail } from "react-icons/md";
+import { CiLock } from "react-icons/ci";
 
 export default function Login() {
   const [email, setEmail] = useState("");
@@ -10,29 +12,28 @@ export default function Login() {
   const navigate = useNavigate();
 
   const handleLogin = async () => {
-    // ADMIN LOGIN (FIXED)
-    if (email === "admin@gmail.com" && password === "admin123") {
-      alert("Admin Login Success");
-      navigate("/admin");
+    if (!email || !password) {
+      alert("Please enter email and password");
       return;
     }
 
-    // NORMAL LOGIN
-    const { data, error } = await supabase.auth.signInWithPassword({
-      email,
-      password,
+    const res = await fetch("http://localhost:5000/api/auth/login", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email, password }),
     });
 
-    if (error) return alert(error.message);
+    const data = await res.json();
 
-    // fetch role
-    const { data: userData } = await supabase
-      .from("users")
-      .select("*")
-      .eq("id", data.user.id)
-      .single();
+    if (!data.success) {
+      alert(data.message);
+      return;
+    }
 
-    if (userData.role === "driver") {
+    // ROLE BASED REDIRECT
+    if (data.role === "admin") {
+      navigate("/admin");
+    } else if (data.role === "driver") {
       navigate("/driver");
     } else {
       navigate("/user");
@@ -124,11 +125,11 @@ export default function Login() {
           <div className="space-y-4">
             {/* Email */}
             <div className="relative">
-              <FaEnvelope className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 text-sm" />
+              <MdOutlineEmail className="absolute left-3 top-1/2 -translate-y-1/2 text-indigo-400 text-[20px]" />
               <input
                 type="email"
                 placeholder="Email address"
-                   value={email}
+                value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 className="w-full p-3 pl-10 border border-gray-200 rounded-xl focus:ring-1 focus:ring-indigo-400 bg-slate-50 focus:outline-2 outline-indigo-400"
               />
@@ -136,11 +137,11 @@ export default function Login() {
 
             {/* Password */}
             <div className="relative">
-              <FaLock className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 text-sm" />
+              <CiLock className="absolute left-3 top-1/2 -translate-y-1/2 text-indigo-400 text-[20px]" />
               <input
                 type="password"
                 placeholder="Password"
-                   value={password}
+                value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 className="w-full p-3 pl-10 border border-gray-200 rounded-xl focus:ring-1 focus:ring-indigo-400 focus:outline-2 outline-indigo-400 bg-slate-50"
               />
@@ -157,7 +158,10 @@ export default function Login() {
               </span>
             </div>
 
-            <button className="w-full bg-gradient-to-r from-purple-600 to-indigo-500 text-white py-3 rounded-xl font-medium shadow-md hover:opacity-90" onClick={handleLogin}>
+            <button
+              className="w-full bg-gradient-to-r from-purple-600 to-indigo-500 text-white py-3 rounded-xl font-medium shadow-md hover:opacity-90"
+              onClick={handleLogin}
+            >
               Login
             </button>
 
