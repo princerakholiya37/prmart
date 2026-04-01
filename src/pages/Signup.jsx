@@ -546,8 +546,8 @@ export default function Signup() {
           </div>
 
           <div className={showOtpScreen ? "block" : "hidden"}>
-            <div className="flex flex-col justify-center h-full px-6 md:px-12">
-              <h2 className="text-2xl font-bold mb-2 text-gray-800">
+            <div className="flex flex-col justify-center h-full md:px-6">
+              <h2 className="font-bricolage text-2xl font-bold mb-2 text-gray-800">
                 Verify OTP
               </h2>
 
@@ -559,14 +559,14 @@ export default function Signup() {
               </p>
 
               {/* OTP BOXES */}
-              <div className="flex justify-between gap-2 mb-6">
+              <div className="flex lg:justify-between justify-center gap-2 mb-6 flex-wrap">
                 {[...Array(6)].map((_, index) => (
                   <input
                     key={index}
                     type="text"
                     maxLength="1"
                     value={otpArray[index]}
-                    className="w-12 h-12 md:w-14 md:h-14 text-center text-xl font-semibold border border-gray-300 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:outline-none"
+                    className="w-12 h-12 md:w-14 md:h-14 text-center text-xl font-semibold border border-gray-300 rounded-xl focus:ring-1 focus:ring-indigo-500 focus:outline-1 outline-indigo-400"
                     onChange={(e) => handleOtpChange(e, index)}
                     onKeyDown={(e) => handleOtpBackspace(e, index)}
                   />
@@ -601,7 +601,7 @@ export default function Signup() {
                 onClick={() => setShowOtpScreen(false)}
                 className="mt-4 text-sm text-gray-400 hover:text-gray-600"
               >
-                ← Back to form
+                Back to form
               </button>
             </div>
           </div>
