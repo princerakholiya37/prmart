@@ -1,5 +1,4 @@
 import { useState, useEffect } from "react";
-import { supabase } from "../supabaseClient";
 import { Link, useNavigate } from "react-router-dom";
 import {
   FaUser,
@@ -20,9 +19,7 @@ export default function Signup() {
   const [role, setRole] = useState("user");
   const [show, setShow] = useState(false);
 
-  const [otp, setOtp] = useState("");
   const [verified, setVerified] = useState(false);
-  const [showOtpModal, setShowOtpModal] = useState(false);
   const [showOtpScreen, setShowOtpScreen] = useState(false);
   const [otpArray, setOtpArray] = useState(new Array(6).fill(""));
 

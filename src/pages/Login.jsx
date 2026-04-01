@@ -1,5 +1,4 @@
 import { useState } from "react";
-import { supabase } from "../supabaseClient";
 import { useNavigate } from "react-router-dom";
 import { Link } from "react-router-dom";
 import { FaShieldAlt, FaBolt } from "react-icons/fa";
