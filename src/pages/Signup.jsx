@@ -91,7 +91,7 @@ export default function Signup() {
   };
 
   const sendOtp = async () => {
-    const res = await fetch("http://localhost:5000/api/auth/send-otp", {
+    const res = await fetch(`${process.env.REACT_APP_API_URL}/api/auth/send-otp`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ email: formData.email }),
@@ -110,7 +110,7 @@ export default function Signup() {
   };
 
   const verifyOtp = async () => {
-    const res = await fetch("http://localhost:5000/api/auth/verify-signup", {
+    const res = await fetch(`${process.env.REACT_APP_API_URL}/api/auth/verify-signup`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
@@ -181,7 +181,7 @@ export default function Signup() {
       return;
     }
 
-    const res = await fetch("http://localhost:5000/api/auth/signup", {
+    const res = await fetch(`${process.env.REACT_APP_API_URL}/api/auth/signup`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
