@@ -6,7 +6,6 @@ import {
   FaToggleOff,
   FaMapMarkerAlt,
   FaLocationArrow,
-  FaPhone,
   FaCheck,
   FaTimes,
   FaWallet,
