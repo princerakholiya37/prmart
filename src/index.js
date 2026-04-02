@@ -3,6 +3,7 @@ import ReactDOM from 'react-dom/client';
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import Signup from "./pages/Signup";
 import Login from "./pages/Login";
+import NotFound from "./pages/NotFound";
 import './index.css'
 import Home from './components/user/Home';
 import DriverHome from './components/Driver/Home';
@@ -17,6 +18,7 @@ root.render(
         <Route path="/user" element={<Home />} />
         <Route path="/driver" element={<DriverHome />} />
         <Route path="/admin" element={<h1>Admin Panel</h1>} />
+        <Route path="*" element={<NotFound />} />
       </Routes>
     </BrowserRouter>
   </>

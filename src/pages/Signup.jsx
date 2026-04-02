@@ -194,7 +194,7 @@ export default function Signup() {
 
     if (data.success) {
       alert("Account created successfully");
-      navigate("/login");
+      navigate("/");
     } else {
       alert(data.message);
     }
