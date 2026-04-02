@@ -160,7 +160,7 @@ export default function Home() {
             </div>
 
             <div
-              onClick={() => setShowProfile(true)}
+              onClick={() => navigate("/profile")}
               className="group cursor-pointer rounded-[2rem] border border-white/20 bg-white/15 p-5 backdrop-blur-xl shadow-2xl transition hover:-translate-y-1 hover:shadow-2xl"
             >
               <div className="flex items-center justify-between gap-3">
@@ -450,7 +450,10 @@ export default function Home() {
       {/* 🔻 BOTTOM NAVBAR */}
       <div className="fixed bottom-0 left-0 right-0 bg-white/80 backdrop-blur shadow-md flex justify-around py-3 border-t">
 
-        <button className="text-indigo-600 font-semibold border-t-2 border-indigo-600 px-2">
+        <button
+          onClick={() => navigate("/user")}
+          className="text-indigo-600 font-semibold border-t-2 border-indigo-600 px-2"
+        >
           Home
         </button>
 
@@ -462,7 +465,10 @@ export default function Home() {
           Wallet
         </button>
 
-        <button className="text-gray-400 text-sm hover:text-indigo-500 transition">
+        <button
+          onClick={() => navigate("/profile")}
+          className="text-gray-400 text-sm hover:text-indigo-500 transition"
+        >
           Profile
         </button>
       </div>
