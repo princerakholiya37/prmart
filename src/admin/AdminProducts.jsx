@@ -1,0 +1,302 @@
+import { useEffect, useMemo, useState } from "react";
+import { useNavigate } from "react-router-dom";
+import {
+  FaEdit,
+  FaExclamationTriangle,
+  FaPlus,
+  FaSave,
+  FaTrashAlt,
+} from "react-icons/fa";
+import AdminLayout from "./AdminLayout";
+import {
+  deleteManagedProduct,
+  getManagedProducts,
+  upsertManagedProduct,
+} from "../utils/productStore";
+
+const initialForm = {
+  id: null,
+  name: "",
+  category: "",
+  price: "",
+  rating: "",
+  stock: "In Stock",
+  tag: "",
+  image: "",
+  description: "",
+  highlights: "",
+};
+
+export default function AdminProducts() {
+  const navigate = useNavigate();
+  const [adminUser, setAdminUser] = useState(null);
+  const [products, setProducts] = useState([]);
+  const [selectedCategory, setSelectedCategory] = useState("All");
+  const [search, setSearch] = useState("");
+  const [formData, setFormData] = useState(initialForm);
+  const [message, setMessage] = useState("");
+
+  useEffect(() => {
+    const storedUser = sessionStorage.getItem("prideUser");
+
+    if (!storedUser) {
+      navigate("/");
+      return;
+    }
+
+    try {
+      const parsedUser = JSON.parse(storedUser);
+
+      if (parsedUser?.role !== "admin") {
+        navigate("/");
+        return;
+      }
+
+      setAdminUser(parsedUser);
+      setProducts(getManagedProducts());
+    } catch (error) {
+      console.error("Failed to restore admin session", error);
+      sessionStorage.removeItem("prideUser");
+      navigate("/");
+    }
+  }, [navigate]);
+
+  const categories = useMemo(
+    () => ["All", ...new Set(products.map((product) => product.category))],
+    [products],
+  );
+
+  const filteredProducts = useMemo(() => {
+    const normalizedSearch = search.trim().toLowerCase();
+
+    return products.filter((product) => {
+      const matchesCategory =
+        selectedCategory === "All" || product.category === selectedCategory;
+      const matchesSearch =
+        !normalizedSearch ||
+        product.name.toLowerCase().includes(normalizedSearch) ||
+        product.category.toLowerCase().includes(normalizedSearch) ||
+        product.tag.toLowerCase().includes(normalizedSearch);
+
+      return matchesCategory && matchesSearch;
+    });
+  }, [products, search, selectedCategory]);
+
+  const handleLogout = () => {
+    sessionStorage.removeItem("prideUser");
+    navigate("/");
+  };
+
+  const handleChange = (event) => {
+    const { name, value } = event.target;
+    setFormData((current) => ({ ...current, [name]: value }));
+  };
+
+  const resetForm = () => {
+    setFormData(initialForm);
+  };
+
+  const handleEdit = (product) => {
+    setFormData({
+      ...product,
+      price: String(product.price),
+      rating: String(product.rating),
+      highlights: product.highlights.join(", "),
+    });
+    setMessage(`Editing ${product.name}`);
+  };
+
+  const handleDelete = (productId, productName) => {
+    const updatedProducts = deleteManagedProduct(productId);
+    setProducts(updatedProducts);
+    setMessage(`${productName} deleted successfully.`);
+
+    if (formData.id === productId) {
+      resetForm();
+    }
+  };
+
+  const handleSubmit = (event) => {
+    event.preventDefault();
+
+    if (
+      !formData.name ||
+      !formData.category ||
+      !formData.price ||
+      !formData.rating ||
+      !formData.tag ||
+      !formData.image ||
+      !formData.description ||
+      !formData.highlights
+    ) {
+      setMessage("Please fill all product fields before saving.");
+      return;
+    }
+
+    const productPayload = {
+      id: formData.id || Date.now(),
+      name: formData.name.trim(),
+      category: formData.category.trim(),
+      price: Number(formData.price),
+      rating: Number(formData.rating),
+      stock: formData.stock,
+      tag: formData.tag.trim(),
+      image: formData.image.trim(),
+      description: formData.description.trim(),
+      highlights: formData.highlights
+        .split(",")
+        .map((item) => item.trim())
+        .filter(Boolean),
+    };
+
+    const updatedProducts = upsertManagedProduct(productPayload);
+    setProducts(updatedProducts);
+    setMessage(
+      formData.id
+        ? `${productPayload.name} updated successfully.`
+        : `${productPayload.name} added successfully.`,
+    );
+    resetForm();
+  };
+
+  if (!adminUser) {
+    return null;
+  }
+
+  return (
+    <AdminLayout
+      adminName={adminUser.name || "Admin"}
+      adminEmail={adminUser.email || "admin@gmail.com"}
+      onLogout={handleLogout}
+    >
+      <div className="space-y-6">
+        <header className="rounded-[2rem] bg-white p-5 shadow-[0_20px_60px_rgba(15,23,42,0.08)] sm:p-6">
+          <p className="text-xs font-semibold uppercase tracking-[0.28em] text-[#9d245a]">
+            Product Management
+          </p>
+          <h2 className="mt-3 text-3xl font-semibold text-slate-900 sm:text-4xl">
+            Add, update, delete and filter products
+          </h2>
+          <p className="mt-3 max-w-3xl text-sm leading-7 text-slate-500 sm:text-base">
+            This is a separate admin section for catalog control. Manage product
+            entries here without changing the main dashboard overview layout.
+          </p>
+        </header>
+
+        <section className="grid gap-6 xl:grid-cols-[0.95fr_1.05fr]">
+          <article className="rounded-[2rem] bg-white p-5 shadow-[0_20px_60px_rgba(15,23,42,0.08)] sm:p-6">
+            <div className="flex items-center justify-between gap-4">
+              <div>
+                <p className="text-xs font-semibold uppercase tracking-[0.28em] text-[#9d245a]">
+                  Product Form
+                </p>
+                <h3 className="mt-2 text-2xl font-semibold text-slate-900">
+                  {formData.id ? "Edit product" : "Add a new product"}
+                </h3>
+              </div>
+              <button type="button" onClick={resetForm} className="rounded-full border border-slate-200 px-4 py-2 text-sm font-semibold text-slate-600 transition hover:bg-slate-50">
+                Reset Form
+              </button>
+            </div>
+
+            <form onSubmit={handleSubmit} className="mt-6 space-y-4">
+              <div className="grid gap-4 sm:grid-cols-2">
+                <input name="name" value={formData.name} onChange={handleChange} placeholder="Product name" className="w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm outline-none transition focus:border-[#9d245a]" />
+                <input name="category" value={formData.category} onChange={handleChange} placeholder="Category" className="w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm outline-none transition focus:border-[#9d245a]" />
+                <input name="price" type="number" min="0" value={formData.price} onChange={handleChange} placeholder="Price" className="w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm outline-none transition focus:border-[#9d245a]" />
+                <input name="rating" type="number" min="0" max="5" step="0.1" value={formData.rating} onChange={handleChange} placeholder="Rating" className="w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm outline-none transition focus:border-[#9d245a]" />
+                <input name="tag" value={formData.tag} onChange={handleChange} placeholder="Tag" className="w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm outline-none transition focus:border-[#9d245a]" />
+                <select name="stock" value={formData.stock} onChange={handleChange} className="w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm outline-none transition focus:border-[#9d245a]">
+                  <option value="In Stock">In Stock</option>
+                  <option value="Low Stock">Low Stock</option>
+                  <option value="Out of Stock">Out of Stock</option>
+                </select>
+              </div>
+
+              <input name="image" value={formData.image} onChange={handleChange} placeholder="Image URL" className="w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm outline-none transition focus:border-[#9d245a]" />
+              <textarea name="description" value={formData.description} onChange={handleChange} rows="4" placeholder="Description" className="w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm outline-none transition focus:border-[#9d245a]" />
+              <textarea name="highlights" value={formData.highlights} onChange={handleChange} rows="3" placeholder="Highlights separated by commas" className="w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm outline-none transition focus:border-[#9d245a]" />
+
+              <button type="submit" className="inline-flex w-full items-center justify-center gap-2 rounded-[1.4rem] bg-[#9d245a] px-5 py-4 text-sm font-semibold text-white transition hover:bg-[#861d4c]">
+                {formData.id ? <FaSave /> : <FaPlus />}
+                {formData.id ? "Update Product" : "Add Product"}
+              </button>
+            </form>
+
+            {message && <p className="mt-4 text-sm font-medium text-green-600">{message}</p>}
+          </article>
+
+          <article className="rounded-[2rem] bg-white p-5 shadow-[0_20px_60px_rgba(15,23,42,0.08)] sm:p-6">
+            <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
+              <div>
+                <p className="text-xs font-semibold uppercase tracking-[0.28em] text-[#9d245a]">
+                  Product Manager
+                </p>
+                <h3 className="mt-2 text-2xl font-semibold text-slate-900">
+                  Category-wise product list
+                </h3>
+              </div>
+
+              <div className="grid gap-3 sm:grid-cols-2">
+                <input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search products" className="rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm outline-none transition focus:border-[#9d245a]" />
+                <select value={selectedCategory} onChange={(event) => setSelectedCategory(event.target.value)} className="rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm outline-none transition focus:border-[#9d245a]">
+                  {categories.map((category) => (
+                    <option key={category} value={category}>
+                      {category}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+
+            <div className="mt-6 space-y-4">
+              {filteredProducts.map((product) => (
+                <div key={product.id} className="flex flex-col gap-4 rounded-[1.6rem] border border-slate-100 bg-slate-50 p-4">
+                  <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+                    <div className="flex items-center gap-4">
+                      <div className="h-16 w-16 overflow-hidden rounded-2xl bg-white">
+                        <img src={product.image} alt={product.name} className="h-full w-full object-cover" />
+                      </div>
+                      <div>
+                        <p className="text-xs font-semibold uppercase tracking-[0.22em] text-slate-400">{product.category}</p>
+                        <h4 className="mt-1 text-lg font-semibold text-slate-900">{product.name}</h4>
+                        <p className="mt-1 text-sm text-slate-500">Rs {product.price} | {product.stock}</p>
+                      </div>
+                    </div>
+
+                    <div className="flex gap-3">
+                      <button type="button" onClick={() => handleEdit(product)} className="inline-flex items-center gap-2 rounded-[1.1rem] bg-[#eef8ff] px-4 py-3 text-sm font-semibold text-[#116a9f] transition hover:bg-[#ddeffd]">
+                        <FaEdit />
+                        Edit
+                      </button>
+                      <button type="button" onClick={() => handleDelete(product.id, product.name)} className="inline-flex items-center gap-2 rounded-[1.1rem] bg-[#fff1f6] px-4 py-3 text-sm font-semibold text-[#9d245a] transition hover:bg-[#ffe4ee]">
+                        <FaTrashAlt />
+                        Delete
+                      </button>
+                    </div>
+                  </div>
+
+                  <p className="text-sm leading-6 text-slate-600">{product.description}</p>
+                </div>
+              ))}
+
+              {filteredProducts.length === 0 && (
+                <div className="rounded-[1.6rem] border border-dashed border-[#e6bfd0] bg-white p-8 text-center">
+                  <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-[#fff7e9] text-[#b97812]">
+                    <FaExclamationTriangle />
+                  </div>
+                  <h4 className="mt-4 text-xl font-semibold text-slate-900">
+                    No products match this filter
+                  </h4>
+                  <p className="mt-2 text-sm text-slate-500">
+                    Change search text or category filter to see products.
+                  </p>
+                </div>
+              )}
+            </div>
+          </article>
+        </section>
+      </div>
+    </AdminLayout>
+  );
+}

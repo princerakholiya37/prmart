@@ -11,12 +11,10 @@ import {
   FaEyeSlash,
 } from "react-icons/fa";
 import { MdOutlineEmail } from "react-icons/md";
-import { CiPhone, CiLock  } from "react-icons/ci";
-import { IoCarSportOutline } from "react-icons/io5";
+import { CiPhone, CiLock } from "react-icons/ci";
 
 export default function Signup() {
   const navigate = useNavigate();
-  const [role, setRole] = useState("user");
   const [show, setShow] = useState(false);
 
   const [verified, setVerified] = useState(false);
@@ -46,7 +44,7 @@ export default function Signup() {
     if (e.key === "Backspace") {
       const newOtp = [...otpArray];
 
-      // if current box empty → go back
+      // if current box empty â†’ go back
       if (!otpArray[index] && index > 0) {
         e.target.previousSibling.focus();
       }
@@ -66,8 +64,6 @@ export default function Signup() {
     email: "",
     password: "",
     mobile: "",
-    vehicle_type: "",
-    vehicle_number: "",
   });
 
   useEffect(() => {
@@ -91,11 +87,14 @@ export default function Signup() {
   };
 
   const sendOtp = async () => {
-    const res = await fetch(`${process.env.REACT_APP_API_URL}/api/auth/send-otp`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ email: formData.email }),
-    });
+    const res = await fetch(
+      `${process.env.REACT_APP_API_URL}/api/auth/send-otp`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: formData.email }),
+      },
+    );
 
     const data = await res.json();
 
@@ -110,15 +109,17 @@ export default function Signup() {
   };
 
   const verifyOtp = async () => {
-    const res = await fetch(`${process.env.REACT_APP_API_URL}/api/auth/verify-signup`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        ...formData,
-        otp: otpArray.join(""),
-        role,
-      }),
-    });
+    const res = await fetch(
+      `${process.env.REACT_APP_API_URL}/api/auth/verify-signup`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          ...formData,
+          otp: otpArray.join(""),
+        }),
+      },
+    );
 
     const data = await res.json();
 
@@ -173,22 +174,16 @@ export default function Signup() {
       return;
     }
 
-    if (
-      role === "driver" &&
-      (!formData.vehicle_type || !formData.vehicle_number)
-    ) {
-      alert("Driver details required");
-      return;
-    }
-
-    const res = await fetch(`${process.env.REACT_APP_API_URL}/api/auth/signup`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        ...formData,
-        role,
-      }),
-    });
+    const res = await fetch(
+      `${process.env.REACT_APP_API_URL}/api/auth/signup`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          ...formData,
+        }),
+      },
+    );
 
     const data = await res.json();
 
@@ -201,20 +196,20 @@ export default function Signup() {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-purple-100 to-purple-200 p-4">
+    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-[#f8e3ec] to-[#e7b5ca] p-4">
       <div className="w-full max-w-6xl bg-white rounded-3xl shadow-2xl overflow-hidden grid grid-cols-1 md:grid-cols-2">
         {/* LEFT SIDE */}
-        <div className="hidden md:flex flex-col justify-between bg-gradient-to-br from-purple-900 via-purple-800 to-indigo-700 text-white p-10">
+        <div className="hidden md:flex flex-col justify-between bg-gradient-to-br from-[#6f0d33] via-[#951747] to-[#9d245a] text-white p-10">
           <div>
             {/* Logo */}
-            <div className="flex items-center gap-3 mb-10">
+            <div className="flex items-center gap-3 mb-5">
               <div className="w-10 rounded-lg overflow-hidden">
                 <img src="/assets/image/logo.jpeg" alt="PRide Logo" />
               </div>
               <div>
-                <h1 className="text-lg font-semibold">PRide</h1>
-                <p className="text-xs text-purple-300 tracking-wider">
-                  FAST & RELIABLE RIDES
+                <h1 className="text-lg font-semibold">PR Mart</h1>
+                <p className="text-xs text-rose-200 tracking-wider">
+                  SHOP SMART | BUY EASY | SAVE MORE
                 </p>
               </div>
             </div>
@@ -222,36 +217,36 @@ export default function Signup() {
             {/* Heading */}
             <h2 className="text-3xl font-bricolage font-semibold leading-tight mb-3">
               One platform for <br />
-              <span className="text-indigo-300">Users & Drivers</span>
+              <span className="text-rose-200">Shoppers & Sellers</span>
             </h2>
 
-            <p className="text-indigo-200 text-sm mb-6">
-              Book rides or earn by driving — all in one smart mobility
-              platform.
+            <p className="text-rose-100 text-sm mb-6">
+              Discover trending products, manage orders, and grow your online
+              store with one powerful e-commerce platform.
             </p>
 
-            {/* USER + DRIVER */}
+            {/* SHOPPERS + SELLERS */}
             <div className="space-y-3">
               <div className="bg-white/10 backdrop-blur p-3 rounded-lg border border-white/10 flex items-start gap-3">
-                <div className="bg-indigo-500/20 p-2 rounded-lg">
-                  <FaUser className="text-indigo-300 text-sm" />
+                <div className="bg-white/15 p-2 rounded-lg">
+                  <FaUser className="text-rose-200 text-sm" />
                 </div>
                 <div>
-                  <p className="font-medium text-sm">Users</p>
-                  <p className="text-xs text-indigo-300">
-                    Book rides & send packages easily.
+                  <p className="font-medium text-sm">Shoppers</p>
+                  <p className="text-xs text-rose-100">
+                    Browse collections and shop your favorite products easily.
                   </p>
                 </div>
               </div>
 
               <div className="bg-white/10 backdrop-blur p-3 rounded-lg border border-white/10 flex items-start gap-3">
-                <div className="bg-indigo-500/20 p-2 rounded-lg">
-                  <FaCar className="text-indigo-300 text-sm" />
+                <div className="bg-white/15 p-2 rounded-lg">
+                  <FaCar className="text-rose-200 text-sm" />
                 </div>
                 <div>
-                  <p className="font-medium text-sm">Drivers</p>
-                  <p className="text-xs text-indigo-300">
-                    Accept rides & earn daily income.
+                  <p className="font-medium text-sm">Sellers</p>
+                  <p className="text-xs text-rose-100">
+                    List products, manage inventory, and increase daily sales.
                   </p>
                 </div>
               </div>
@@ -261,345 +256,286 @@ export default function Signup() {
             <div className="mt-6 space-y-3">
               {/* Step 1 */}
               <div className="flex items-center gap-3 bg-white/10 backdrop-blur p-3 rounded-lg border border-white/10 hover:bg-white/20 transition">
-                <div className="bg-indigo-500/20 p-2 rounded-lg">
-                  <FaUserPlus className="text-indigo-300 text-sm" />
+                <div className="bg-white/15 p-2 rounded-lg">
+                  <FaUserPlus className="text-rose-200 text-sm" />
                 </div>
 
                 <div className="flex-1">
                   <p className="font-medium text-sm">Create Account</p>
-                  <p className="text-xs text-indigo-300">
-                    Sign up as User or Driver
+                  <p className="text-xs text-rose-100">
+                    Join as a shopper and start exploring
                   </p>
                 </div>
 
-                <span className="text-indigo-400 text-xs font-bold">01</span>
+                <span className="text-rose-200 text-xs font-bold">01</span>
               </div>
 
               {/* Step 2 */}
               <div className="flex items-center gap-3 bg-white/10 backdrop-blur p-3 rounded-lg border border-white/10 hover:bg-white/20 transition">
-                <div className="bg-indigo-500/20 p-2 rounded-lg">
-                  <FaIdCard className="text-indigo-300 text-sm" />
+                <div className="bg-white/15 p-2 rounded-lg">
+                  <FaIdCard className="text-rose-200 text-sm" />
                 </div>
 
                 <div className="flex-1">
                   <p className="font-medium text-sm">Setup Profile</p>
-                  <p className="text-xs text-indigo-300">
-                    Add details & vehicle
+                  <p className="text-xs text-rose-100">
+                    Add your details and delivery preferences
                   </p>
                 </div>
 
-                <span className="text-indigo-400 text-xs font-bold">02</span>
+                <span className="text-rose-200 text-xs font-bold">02</span>
               </div>
 
               {/* Step 3 */}
               <div className="flex items-center gap-3 bg-white/10 backdrop-blur p-3 rounded-lg border border-white/10 hover:bg-white/20 transition">
-                <div className="bg-indigo-500/20 p-2 rounded-lg">
-                  <FaRocket className="text-indigo-300 text-sm" />
+                <div className="bg-white/15 p-2 rounded-lg">
+                  <FaRocket className="text-rose-200 text-sm" />
                 </div>
 
                 <div className="flex-1">
                   <p className="font-medium text-sm">Start Using</p>
-                  <p className="text-xs text-indigo-300">
-                    Book rides or earn instantly
+                  <p className="text-xs text-rose-100">
+                    Shop products and place orders instantly
                   </p>
                 </div>
 
-                <span className="text-indigo-400 text-xs font-bold">03</span>
+                <span className="text-rose-200 text-xs font-bold">03</span>
               </div>
             </div>
           </div>
 
-          <p className="text-xs text-indigo-300 mt-4">
-            © 2026 PRide - Smart Mobility
+          <p className="text-xs text-rose-200 mt-4">
+            © 2026 PR Mart - Smart Commerce
           </p>
         </div>
 
         {/* RIGHT SIDE (FORM) */}
-        <div className="p-6 sm:p-10">
-          {/* Mobile Logo */}
-          <div className="flex md:hidden items-center gap-3 mb-6">
-            <div className="w-10 rounded-lg overflow-hidden">
-              <img src="/assets/image/logo.jpeg" alt="PRide Logo" />
+        <div className="p-6 sm:p-10 flex items-center justify-center">
+          <div className="w-full max-w-md">
+            {/* Mobile Logo */}
+            <div className="flex md:hidden items-center gap-3 mb-6">
+              <div className="w-10 rounded-lg overflow-hidden">
+                <img src="/assets/image/logo.jpeg" alt="PRide Logo" />
+              </div>
+              <div>
+                <h1 className="text-sm font-semibold">PR Mart</h1>
+                <p className="text-[12px] text-[#9d245a] tracking-wider">
+                  SHOP SMART • BUY EASY • SAVE MORE
+                </p>
+              </div>
             </div>
-            <div>
-              <h1 className="text-sm font-semibold">PRide</h1>
-              <p className="text-[12px] text-indigo-500 tracking-wider">
-                FAST & RELIABLE RIDES
+
+            <div className={showOtpScreen ? "hidden" : "block"}>
+              <h2 className="font-bricolage text-3xl sm:text-4xl font-semibold text-gray-800 mb-1">
+                Create account
+              </h2>
+
+              <p className="text-slate-400 text-sm mb-6">
+                Get started for free. No credit card needed
               </p>
-            </div>
-          </div>
 
-          <div className={showOtpScreen ? "hidden" : "block"}>
-            <h2 className="font-bricolage text-3xl sm:text-4xl font-semibold text-gray-800 mb-1">
-              Create account
-            </h2>
-
-            <p className="text-slate-400 text-sm mb-6">
-              Get started for free. No credit card needed
-            </p>
-
-            <form onSubmit={handleSignup} className="space-y-4 min-h-[520px]">
-              {/* Toggle */}
-              <div className="w-full bg-gray-100 p-1 rounded-xl flex">
-                <button
-                  type="button"
-                  onClick={() => setRole("user")}
-                  className={`w-1/2 py-2 rounded-lg text-sm font-bold ${
-                    role === "user"
-                      ? "bg-white shadow text-gray-800"
-                      : "text-gray-500"
-                  }`}
-                >
-                  User
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => setRole("driver")}
-                  className={`w-1/2 py-2 rounded-lg text-sm font-bold ${
-                    role === "driver"
-                      ? "bg-white shadow text-gray-800"
-                      : "text-gray-500"
-                  }`}
-                >
-                  Driver
-                </button>
-              </div>
-
-              {/* Inputs */}
-              <div
-                className={`${
-                  role === "driver"
-                    ? "grid grid-cols-1 md:grid-cols-2 gap-4"
-                    : ""
-                }`}
-              >
-                {/* Full Name */}
-                <div className={`${role === "driver" ? "" : "mb-3"}`}>
-                  <label className="block text-[10px] font-bold text-slate-500 mb-1 tracking-wider">
-                    FULL NAME
-                  </label>
-
-                  <div className="relative">
-                    <FaRegUser className="absolute left-3 top-1/2 -translate-y-1/2 text-indigo-400" />
-                    <input
-                      name="name"
-                      placeholder="Jane Doe"
-                      className="w-full p-3 pl-10 border border-gray-200 rounded-xl focus:ring-1 focus:ring-indigo-400 focus:outline-indigo-400 bg-slate-50"
-                      onChange={handleChange}
-                      required
-                    />
-                  </div>
-                </div>
-
-                {/* Phone */}
+              <form onSubmit={handleSignup} className="space-y-4">
+                {/* Inputs */}
                 <div>
-                  <label className="block text-[10px] font-bold text-slate-500 mb-1 tracking-wider">
-                    PHONE
-                  </label>
+                  {/* Full Name */}
+                  <div className="mb-3">
+                    <label className="block text-[10px] font-bold text-slate-500 mb-1 tracking-wider">
+                      FULL NAME
+                    </label>
 
-                  <div className="relative">
-                    <CiPhone  className="absolute left-3 top-1/2 -translate-y-1/2 text-indigo-400 text-[20px]" />
-                    <input
-                      name="mobile"
-                      maxLength="10"
-                      pattern="[6-9]{1}[0-9]{9}"
-                      placeholder="+91 98765 43210"
-                      className="w-full p-3 pl-10 border border-gray-200 rounded-xl focus:ring-1 focus:ring-indigo-400 focus:outline-indigo-400 bg-slate-50"
-                      onChange={handleChange}
-                    />
-                  </div>
-                </div>
-              </div>
-
-              <div class="flex gap-2">
-                {/* Email */}
-                <div className="w-full">
-                  <label className="block text-[10px] font-bold text-slate-500 mb-1 tracking-wider">
-                    EMAIL ADDRESS
-                  </label>
-
-                  <div className="flex gap-2 items-center">
-                    <div className="w-full relative">
-                      <MdOutlineEmail className="absolute left-3 top-1/2 -translate-y-1/2 text-indigo-400 text-[20px]" />
+                    <div className="relative">
+                      <FaRegUser className="absolute left-3 top-1/2 -translate-y-1/2 text-[#9d245a]" />
                       <input
-                        name="email"
-                        placeholder="you@example.com"
-                        disabled={verified}
-                        className={`w-full p-3 pl-10 border border-gray-200 rounded-xl focus:ring-1 focus:ring-indigo-400 focus:outline-indigo-400 bg-slate-50 ${
-                          verified ? "bg-gray-100 cursor-not-allowed" : ""
-                        }`}
+                        name="name"
+                        placeholder="Jane Doe"
+                        className="w-full p-3 pl-10 border border-gray-200 rounded-xl focus:ring-1 focus:ring-[#9d245a] focus:outline-[#9d245a] bg-slate-50"
                         onChange={handleChange}
                         required
                       />
                     </div>
                   </div>
-                </div>
-                {!verified ? (
-                  <button
-                    type="button"
-                    onClick={sendOtp}
-                    className="bg-indigo-500 text-white px-4 rounded-xl"
-                  >
-                    Send OTP
-                  </button>
-                ) : (
-                  <div className="flex items-center gap-2 bg-green-100 text-green-600 px-3 py-2 rounded-xl">
-                    Verified
+
+                  {/* Phone */}
+                  <div>
+                    <label className="block text-[10px] font-bold text-slate-500 mb-1 tracking-wider">
+                      PHONE
+                    </label>
+
+                    <div className="relative">
+                      <CiPhone className="absolute left-3 top-1/2 -translate-y-1/2 text-[#9d245a] text-[20px]" />
+                      <input
+                        name="mobile"
+                        maxLength="10"
+                        pattern="[6-9]{1}[0-9]{9}"
+                        placeholder="+91 98765 43210"
+                        className="w-full p-3 pl-10 border border-gray-200 rounded-xl focus:ring-1 focus:ring-[#9d245a] focus:outline-[#9d245a] bg-slate-50"
+                        onChange={handleChange}
+                      />
+                    </div>
                   </div>
-                )}
-              </div>
-
-              {/* Password */}
-              <div>
-                <label className="block text-[10px] font-bold text-slate-500 mb-1 tracking-wider">
-                  PASSWORD
-                </label>
-
-                <div className="relative">
-                  <CiLock className="absolute left-3 top-1/2 -translate-y-1/2 text-indigo-400 text-[20px]" />
-                  <input
-                    type={show ? "text" : "password"}
-                    name="password"
-                    placeholder="Min. 6 characters"
-                    className="w-full p-3 pl-10 border border-gray-200 rounded-xl focus:ring-1 focus:ring-indigo-400 focus:outline-indigo-400 bg-slate-50"
-                    onChange={handleChange}
-                    required
-                  />
-
-                  <button
-                    type="button"
-                    onClick={() => setShow(!show)}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-indigo-500"
-                  >
-                    {show ? <FaEyeSlash /> : <FaEye />}
-                  </button>
                 </div>
-              </div>
 
-              {/* Driver Fields */}
-              {role === "driver" && (
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <select
-                    name="vehicle_type"
-                    className="w-full p-3 border border-gray-200 rounded-xl focus:ring-1 focus:ring-indigo-400 focus:outline-indigo-400 bg-slate-50"
-                    onChange={handleChange}
-                    required
-                  >
-                    <option value="">Select Vehicle</option>
-                    <option value="bike">Bike</option>
-                    <option value="auto">Auto</option>
-                    <option value="mini_truck">Mini Truck</option>
-                  </select>
+                <div className="flex gap-2">
+                  {/* Email */}
+                  <div className="w-full">
+                    <label className="block text-[10px] font-bold text-slate-500 mb-1 tracking-wider">
+                      EMAIL ADDRESS
+                    </label>
+
+                    <div className="flex gap-2 items-center">
+                      <div className="w-full relative">
+                        <MdOutlineEmail className="absolute left-3 top-1/2 -translate-y-1/2 text-[#9d245a] text-[20px]" />
+                        <input
+                          name="email"
+                          placeholder="you@example.com"
+                          disabled={verified}
+                          className={`w-full p-3 pl-10 border border-gray-200 rounded-xl focus:ring-1 focus:ring-[#9d245a] focus:outline-[#9d245a] bg-slate-50 ${
+                            verified ? "bg-gray-100 cursor-not-allowed" : ""
+                          }`}
+                          onChange={handleChange}
+                          required
+                        />
+                      </div>
+                    </div>
+                  </div>
+                  {!verified ? (
+                    <button
+                      type="button"
+                      onClick={sendOtp}
+                      className="bg-[#9d245a] text-white px-4 rounded-xl hover:opacity-90"
+                    >
+                      Send OTP
+                    </button>
+                  ) : (
+                    <div className="flex items-center gap-2 bg-green-100 text-green-600 px-3 py-2 rounded-xl">
+                      Verified
+                    </div>
+                  )}
+                </div>
+
+                {/* Password */}
+                <div>
+                  <label className="block text-[10px] font-bold text-slate-500 mb-1 tracking-wider">
+                    PASSWORD
+                  </label>
 
                   <div className="relative">
-                    <IoCarSportOutline className="absolute left-3 top-1/2 -translate-y-1/2 text-indigo-400 text-[20px]" />
+                    <CiLock className="absolute left-3 top-1/2 -translate-y-1/2 text-[#9d245a] text-[20px]" />
                     <input
-                      name="vehicle_number"
-                      placeholder="Vehicle Number"
-                      className="w-full p-3 pl-10 border border-gray-200 rounded-xl focus:ring-1 focus:ring-indigo-400 focus:outline-indigo-400 bg-slate-50"
+                      type={show ? "text" : "password"}
+                      name="password"
+                      placeholder="Min. 6 characters"
+                      className="w-full p-3 pl-10 border border-gray-200 rounded-xl focus:ring-1 focus:ring-[#9d245a] focus:outline-[#9d245a] bg-slate-50"
                       onChange={handleChange}
                       required
                     />
+
+                    <button
+                      type="button"
+                      onClick={() => setShow(!show)}
+                      className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-[#9d245a]"
+                    >
+                      {show ? <FaEyeSlash /> : <FaEye />}
+                    </button>
                   </div>
                 </div>
-              )}
 
-              {/* Checkbox */}
-              <div className="flex items-center gap-2 text-sm text-gray-500">
-                <input
-                  type="checkbox"
-                  className="accent-indigo-500"
-                  checked={acceptedTerms}
-                  onChange={(e) => setAcceptedTerms(e.target.checked)}
-                />
-                <span>
-                  I agree to{" "}
-                  <span className="text-indigo-600 font-medium">
-                    Terms of Service
-                  </span>{" "}
-                  and{" "}
-                  <span className="text-indigo-600 font-medium">
-                    Privacy Policy
-                  </span>
-                </span>
-              </div>
-
-              {/* Button */}
-              <button className="w-full bg-gradient-to-r from-purple-600 to-indigo-500 text-white py-3 rounded-xl font-medium shadow-md hover:opacity-90">
-                Create Account
-              </button>
-
-              <p className="text-center text-xs text-gray-400">
-                Already have an account?{" "}
-                <Link
-                  to={"/"}
-                  className="text-indigo-600 cursor-pointer hover:underline font-semibold ml-1"
-                >
-                  Login
-                </Link>
-              </p>
-            </form>
-          </div>
-
-          <div className={showOtpScreen ? "block" : "hidden"}>
-            <div className="flex flex-col justify-center h-full md:px-6">
-              <h2 className="font-bricolage text-2xl font-bold mb-2 text-gray-800">
-                Verify OTP
-              </h2>
-
-              <p className="text-gray-500 mb-6 text-sm">
-                Enter the 6-digit code sent to <br />
-                <span className="font-semibold text-indigo-600">
-                  {formData.email}
-                </span>
-              </p>
-
-              {/* OTP BOXES */}
-              <div className="flex lg:justify-between justify-center gap-2 mb-6 flex-wrap">
-                {[...Array(6)].map((_, index) => (
+                {/* Checkbox */}
+                <div className="flex items-center gap-2 text-sm text-gray-500">
                   <input
-                    key={index}
-                    type="text"
-                    maxLength="1"
-                    value={otpArray[index]}
-                    className="w-12 h-12 md:w-14 md:h-14 text-center text-xl font-semibold border border-gray-300 rounded-xl focus:ring-1 focus:ring-indigo-500 focus:outline-1 outline-indigo-400"
-                    onChange={(e) => handleOtpChange(e, index)}
-                    onKeyDown={(e) => handleOtpBackspace(e, index)}
+                    type="checkbox"
+                    className="accent-[#9d245a]"
+                    checked={acceptedTerms}
+                    onChange={(e) => setAcceptedTerms(e.target.checked)}
                   />
-                ))}
-              </div>
-
-              {/* VERIFY BUTTON */}
-              <button
-                onClick={verifyOtp}
-                className="bg-gradient-to-r from-purple-600 to-indigo-500 text-white py-3 rounded-xl font-semibold shadow-md hover:opacity-90 transition"
-              >
-                Verify OTP
-              </button>
-
-              {/* RESEND */}
-              <p className="text-sm text-gray-400 text-center mt-4">
-                Didn’t receive code?{" "}
-                {canResend ? (
-                  <span
-                    onClick={sendOtp}
-                    className="text-indigo-600 font-medium cursor-pointer"
-                  >
-                    Resend
+                  <span>
+                    I agree to{" "}
+                    <span className="text-[#9d245a] font-medium">
+                      Terms of Service
+                    </span>{" "}
+                    and{" "}
+                    <span className="text-[#9d245a] font-medium">
+                      Privacy Policy
+                    </span>
                   </span>
-                ) : (
-                  <span className="text-gray-400">Resend in {timer}s</span>
-                )}
-              </p>
+                </div>
 
-              {/* BACK BUTTON */}
-              <button
-                onClick={() => setShowOtpScreen(false)}
-                className="mt-4 text-sm text-gray-400 hover:text-gray-600"
-              >
-                Back to form
-              </button>
+                {/* Button */}
+                <button className="w-full bg-[#9d245a] text-white py-3 rounded-xl font-medium shadow-md hover:opacity-90">
+                  Create Account
+                </button>
+
+                <p className="text-center text-xs text-gray-400">
+                  Already have an account?{" "}
+                  <Link
+                    to={"/"}
+                    className="text-[#9d245a] cursor-pointer hover:underline font-semibold ml-1"
+                  >
+                    Login
+                  </Link>
+                </p>
+              </form>
+            </div>
+
+            <div className={showOtpScreen ? "block" : "hidden"}>
+                <div className="flex flex-col justify-center h-full md:px-6">
+                  <h2 className="font-bricolage text-2xl font-bold mb-2 text-gray-800">
+                    Verify OTP
+                  </h2>
+
+                  <p className="text-gray-500 mb-6 text-sm">
+                    Enter the 6-digit code sent to <br />
+                  <span className="font-semibold text-[#9d245a]">
+                      {formData.email}
+                    </span>
+                  </p>
+
+                  {/* OTP BOXES */}
+                  <div className="flex lg:justify-between justify-center gap-2 mb-6 flex-wrap">
+                    {[...Array(6)].map((_, index) => (
+                      <input
+                        key={index}
+                        type="text"
+                        maxLength="1"
+                        value={otpArray[index]}
+                      className="w-12 h-12 md:w-14 md:h-14 text-center text-xl font-semibold border border-gray-300 rounded-xl focus:ring-1 focus:ring-[#9d245a] focus:outline-1 outline-[#9d245a]"
+                        onChange={(e) => handleOtpChange(e, index)}
+                        onKeyDown={(e) => handleOtpBackspace(e, index)}
+                      />
+                    ))}
+                  </div>
+
+                  {/* VERIFY BUTTON */}
+                  <button
+                    onClick={verifyOtp}
+                  className="bg-[#9d245a] text-white py-3 rounded-xl font-semibold shadow-md hover:opacity-90 transition"
+                  >
+                    Verify OTP
+                  </button>
+
+                  {/* RESEND */}
+                  <p className="text-sm text-gray-400 text-center mt-4">
+                    Didnâ€™t receive code?{" "}
+                    {canResend ? (
+                      <span
+                        onClick={sendOtp}
+                      className="text-[#9d245a] font-medium cursor-pointer"
+                      >
+                        Resend
+                      </span>
+                    ) : (
+                      <span className="text-gray-400">Resend in {timer}s</span>
+                    )}
+                  </p>
+
+                  {/* BACK BUTTON */}
+                  <button
+                    onClick={() => setShowOtpScreen(false)}
+                    className="mt-4 text-sm text-gray-400 hover:text-gray-600"
+                  >
+                    Back to form
+                  </button>
+                </div>
             </div>
           </div>
         </div>
