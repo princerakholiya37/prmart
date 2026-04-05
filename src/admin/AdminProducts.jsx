@@ -3,16 +3,18 @@ import { useNavigate } from "react-router-dom";
 import {
   FaEdit,
   FaExclamationTriangle,
+  FaImage,
   FaPlus,
   FaSave,
   FaTrashAlt,
 } from "react-icons/fa";
 import AdminLayout from "./AdminLayout";
 import {
-  deleteManagedProduct,
-  getManagedProducts,
-  upsertManagedProduct,
-} from "../utils/productStore";
+  createProduct,
+  deleteProduct,
+  fetchProducts,
+  updateProduct,
+} from "../services/products";
 
 const initialForm = {
   id: null,
@@ -28,37 +30,48 @@ const initialForm = {
 };
 
 export default function AdminProducts() {
+  const visibleProductCount = 6;
   const navigate = useNavigate();
   const [adminUser, setAdminUser] = useState(null);
   const [products, setProducts] = useState([]);
   const [selectedCategory, setSelectedCategory] = useState("All");
   const [search, setSearch] = useState("");
+  const [productWindowStart, setProductWindowStart] = useState(0);
   const [formData, setFormData] = useState(initialForm);
   const [message, setMessage] = useState("");
+  const [loading, setLoading] = useState(true);
+  const [submitting, setSubmitting] = useState(false);
 
   useEffect(() => {
-    const storedUser = sessionStorage.getItem("prideUser");
+    const loadAdminProducts = async () => {
+      const storedUser = sessionStorage.getItem("prideUser");
 
-    if (!storedUser) {
-      navigate("/");
-      return;
-    }
-
-    try {
-      const parsedUser = JSON.parse(storedUser);
-
-      if (parsedUser?.role !== "admin") {
+      if (!storedUser) {
         navigate("/");
         return;
       }
 
-      setAdminUser(parsedUser);
-      setProducts(getManagedProducts());
-    } catch (error) {
-      console.error("Failed to restore admin session", error);
-      sessionStorage.removeItem("prideUser");
-      navigate("/");
-    }
+      try {
+        const parsedUser = JSON.parse(storedUser);
+
+        if (parsedUser?.role !== "admin") {
+          navigate("/");
+          return;
+        }
+
+        setAdminUser(parsedUser);
+        const productList = await fetchProducts();
+        setProducts(productList);
+      } catch (error) {
+        console.error("Failed to restore admin session", error);
+        sessionStorage.removeItem("prideUser");
+        navigate("/");
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    loadAdminProducts();
   }, [navigate]);
 
   const categories = useMemo(
@@ -82,6 +95,30 @@ export default function AdminProducts() {
     });
   }, [products, search, selectedCategory]);
 
+  useEffect(() => {
+    setProductWindowStart(0);
+  }, [search, selectedCategory]);
+
+  useEffect(() => {
+    const maxStartIndex = Math.max(filteredProducts.length - visibleProductCount, 0);
+
+    if (productWindowStart > maxStartIndex) {
+      setProductWindowStart(maxStartIndex);
+    }
+  }, [filteredProducts.length, productWindowStart, visibleProductCount]);
+
+  const visibleProducts = useMemo(
+    () =>
+      filteredProducts.slice(
+        productWindowStart,
+        productWindowStart + visibleProductCount,
+      ),
+    [filteredProducts, productWindowStart, visibleProductCount],
+  );
+
+  const canSlideProducts = filteredProducts.length > visibleProductCount;
+  const maxStartIndex = Math.max(filteredProducts.length - visibleProductCount, 0);
+
   const handleLogout = () => {
     sessionStorage.removeItem("prideUser");
     navigate("/");
@@ -90,6 +127,35 @@ export default function AdminProducts() {
   const handleChange = (event) => {
     const { name, value } = event.target;
     setFormData((current) => ({ ...current, [name]: value }));
+  };
+
+  const handleImageSelect = (event) => {
+    const selectedFile = event.target.files?.[0];
+
+    if (!selectedFile) {
+      return;
+    }
+
+    if (!selectedFile.type.startsWith("image/")) {
+      setMessage("Please select a valid image file.");
+      return;
+    }
+
+    const reader = new FileReader();
+
+    reader.onload = () => {
+      setFormData((current) => ({
+        ...current,
+        image: String(reader.result || ""),
+      }));
+      setMessage(`${selectedFile.name} selected successfully.`);
+    };
+
+    reader.onerror = () => {
+      setMessage("Unable to read the selected image.");
+    };
+
+    reader.readAsDataURL(selectedFile);
   };
 
   const resetForm = () => {
@@ -106,17 +172,24 @@ export default function AdminProducts() {
     setMessage(`Editing ${product.name}`);
   };
 
-  const handleDelete = (productId, productName) => {
-    const updatedProducts = deleteManagedProduct(productId);
-    setProducts(updatedProducts);
-    setMessage(`${productName} deleted successfully.`);
+  const handleDelete = async (productId, productName) => {
+    try {
+      await deleteProduct(productId);
+      setProducts((current) =>
+        current.filter((product) => product.id !== productId),
+      );
+      setMessage(`${productName} deleted successfully.`);
 
-    if (formData.id === productId) {
-      resetForm();
+      if (formData.id === productId) {
+        resetForm();
+      }
+    } catch (error) {
+      console.error("Failed to delete product", error);
+      setMessage("Unable to delete product right now.");
     }
   };
 
-  const handleSubmit = (event) => {
+  const handleSubmit = async (event) => {
     event.preventDefault();
 
     if (
@@ -134,7 +207,6 @@ export default function AdminProducts() {
     }
 
     const productPayload = {
-      id: formData.id || Date.now(),
       name: formData.name.trim(),
       category: formData.category.trim(),
       price: Number(formData.price),
@@ -149,17 +221,33 @@ export default function AdminProducts() {
         .filter(Boolean),
     };
 
-    const updatedProducts = upsertManagedProduct(productPayload);
-    setProducts(updatedProducts);
-    setMessage(
-      formData.id
-        ? `${productPayload.name} updated successfully.`
-        : `${productPayload.name} added successfully.`,
-    );
-    resetForm();
+    try {
+      setSubmitting(true);
+
+      if (formData.id) {
+        const updatedProduct = await updateProduct(formData.id, productPayload);
+        setProducts((current) =>
+          current.map((product) =>
+            product.id === updatedProduct.id ? updatedProduct : product,
+          ),
+        );
+        setMessage(`${productPayload.name} updated successfully.`);
+      } else {
+        const createdProduct = await createProduct(productPayload);
+        setProducts((current) => [createdProduct, ...current]);
+        setMessage(`${productPayload.name} added successfully.`);
+      }
+
+      resetForm();
+    } catch (error) {
+      console.error("Failed to save product", error);
+      setMessage("Unable to save product right now.");
+    } finally {
+      setSubmitting(false);
+    }
   };
 
-  if (!adminUser) {
+  if (!adminUser || loading) {
     return null;
   }
 
@@ -213,13 +301,55 @@ export default function AdminProducts() {
                 </select>
               </div>
 
-              <input name="image" value={formData.image} onChange={handleChange} placeholder="Image URL" className="w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm outline-none transition focus:border-[#9d245a]" />
+              <div className="rounded-[1.5rem] border border-slate-200 bg-slate-50 p-4">
+                <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+                  <div>
+                    <p className="text-sm font-semibold text-slate-900">
+                      Product image
+                    </p>
+                    <p className="mt-1 text-xs text-slate-500">
+                      Select image from your device instead of typing a path.
+                    </p>
+                  </div>
+
+                  <label className="inline-flex cursor-pointer items-center gap-2 rounded-[1.1rem] bg-[#fff1f6] px-4 py-3 text-sm font-semibold text-[#9d245a] transition hover:bg-[#ffe4ee]">
+                    <FaImage />
+                    Choose Image
+                    <input
+                      type="file"
+                      accept="image/*"
+                      onChange={handleImageSelect}
+                      className="hidden"
+                    />
+                  </label>
+                </div>
+
+                {formData.image ? (
+                  <div className="mt-4 overflow-hidden rounded-[1.4rem] border border-slate-200 bg-white">
+                    <img
+                      src={formData.image}
+                      alt="Selected product preview"
+                      className="h-48 w-full object-cover"
+                    />
+                  </div>
+                ) : (
+                  <div className="mt-4 rounded-[1.4rem] border border-dashed border-slate-300 bg-white px-4 py-10 text-center text-sm text-slate-400">
+                    No image selected yet
+                  </div>
+                )}
+              </div>
               <textarea name="description" value={formData.description} onChange={handleChange} rows="4" placeholder="Description" className="w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm outline-none transition focus:border-[#9d245a]" />
               <textarea name="highlights" value={formData.highlights} onChange={handleChange} rows="3" placeholder="Highlights separated by commas" className="w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm outline-none transition focus:border-[#9d245a]" />
 
-              <button type="submit" className="inline-flex w-full items-center justify-center gap-2 rounded-[1.4rem] bg-[#9d245a] px-5 py-4 text-sm font-semibold text-white transition hover:bg-[#861d4c]">
+              <button disabled={submitting} type="submit" className="inline-flex w-full items-center justify-center gap-2 rounded-[1.4rem] bg-[#9d245a] px-5 py-4 text-sm font-semibold text-white transition hover:bg-[#861d4c] disabled:cursor-not-allowed disabled:opacity-60">
                 {formData.id ? <FaSave /> : <FaPlus />}
-                {formData.id ? "Update Product" : "Add Product"}
+                {submitting
+                  ? formData.id
+                    ? "Updating..."
+                    : "Adding..."
+                  : formData.id
+                    ? "Update Product"
+                    : "Add Product"}
               </button>
             </form>
 
@@ -250,7 +380,7 @@ export default function AdminProducts() {
             </div>
 
             <div className="mt-6 space-y-4">
-              {filteredProducts.map((product) => (
+              {visibleProducts.map((product) => (
                 <div key={product.id} className="flex flex-col gap-4 rounded-[1.6rem] border border-slate-100 bg-slate-50 p-4">
                   <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                     <div className="flex items-center gap-4">
@@ -279,6 +409,60 @@ export default function AdminProducts() {
                   <p className="text-sm leading-6 text-slate-600">{product.description}</p>
                 </div>
               ))}
+
+              {canSlideProducts && (
+                <div className="rounded-[1.6rem] border border-slate-100 bg-white p-4 shadow-sm">
+                  <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                    <p className="text-sm font-medium text-slate-600">
+                      Showing {productWindowStart + 1}-
+                      {Math.min(
+                        productWindowStart + visibleProductCount,
+                        filteredProducts.length,
+                      )}{" "}
+                      of {filteredProducts.length} products
+                    </p>
+
+                    <div className="flex gap-2">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setProductWindowStart((current) =>
+                            Math.max(current - 1, 0),
+                          )
+                        }
+                        disabled={productWindowStart === 0}
+                        className="rounded-[1rem] border border-slate-200 px-4 py-2 text-sm font-semibold text-slate-600 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
+                      >
+                        Prev
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setProductWindowStart((current) =>
+                            Math.min(current + 1, maxStartIndex),
+                          )
+                        }
+                        disabled={productWindowStart >= maxStartIndex}
+                        className="rounded-[1rem] bg-[#9d245a] px-4 py-2 text-sm font-semibold text-white transition hover:bg-[#861d4c] disabled:cursor-not-allowed disabled:opacity-50"
+                      >
+                        Next
+                      </button>
+                    </div>
+                  </div>
+
+                  <input
+                    type="range"
+                    min="0"
+                    max={maxStartIndex}
+                    step="1"
+                    value={productWindowStart}
+                    onChange={(event) =>
+                      setProductWindowStart(Number(event.target.value))
+                    }
+                    className="mt-4 w-full accent-[#9d245a]"
+                  />
+                </div>
+              )}
 
               {filteredProducts.length === 0 && (
                 <div className="rounded-[1.6rem] border border-dashed border-[#e6bfd0] bg-white p-8 text-center">

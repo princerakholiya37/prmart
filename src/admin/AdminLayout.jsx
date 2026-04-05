@@ -11,9 +11,9 @@ import {
 const navItems = [
   { label: "Dashboard", icon: FaHome, path: "/admin" },
   { label: "Products", icon: FaBoxOpen, path: "/admin/products" },
-  { label: "Orders", icon: FaClipboardList, path: null },
-  { label: "Customers", icon: FaUsers, path: null },
-  { label: "Analytics", icon: FaChartPie, path: null },
+  { label: "Orders", icon: FaClipboardList, path: "/admin/orders" },
+  { label: "Customers", icon: FaUsers, path: "/admin/customers" },
+  { label: "Analytics", icon: FaChartPie, path: "/admin/analytics" },
 ];
 
 export default function AdminLayout({

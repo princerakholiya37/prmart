@@ -4,15 +4,16 @@ import {
   FaBoxOpen,
   FaCartPlus,
   FaChartLine,
+  FaClipboardList,
   FaExclamationTriangle,
-  FaHeart,
   FaLayerGroup,
   FaUsers,
 } from "react-icons/fa";
 import AdminLayout from "./AdminLayout";
 import { getCartItems } from "../utils/cart";
-import { getManagedProducts } from "../utils/productStore";
 import { getWishlistItems } from "../utils/wishlist";
+import { fetchProducts } from "../services/products";
+import { fetchAllOrders } from "../services/orders";
 
 export default function AdminDashboard() {
   const navigate = useNavigate();
@@ -20,32 +21,43 @@ export default function AdminDashboard() {
   const [cartItems, setCartItems] = useState([]);
   const [wishlistItems, setWishlistItems] = useState([]);
   const [products, setProducts] = useState([]);
+  const [orders, setOrders] = useState([]);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    const storedUser = sessionStorage.getItem("prideUser");
+    const loadDashboard = async () => {
+      const storedUser = sessionStorage.getItem("prideUser");
 
-    if (!storedUser) {
-      navigate("/");
-      return;
-    }
-
-    try {
-      const parsedUser = JSON.parse(storedUser);
-
-      if (parsedUser?.role !== "admin") {
+      if (!storedUser) {
         navigate("/");
         return;
       }
 
-      setAdminUser(parsedUser);
-      setCartItems(getCartItems());
-      setWishlistItems(getWishlistItems());
-      setProducts(getManagedProducts());
-    } catch (error) {
-      console.error("Failed to restore admin session", error);
-      sessionStorage.removeItem("prideUser");
-      navigate("/");
-    }
+      try {
+        const parsedUser = JSON.parse(storedUser);
+
+        if (parsedUser?.role !== "admin") {
+          navigate("/");
+          return;
+        }
+
+        setAdminUser(parsedUser);
+        setCartItems(getCartItems());
+        setWishlistItems(getWishlistItems());
+        const productList = await fetchProducts();
+        const orderList = await fetchAllOrders();
+        setProducts(productList);
+        setOrders(orderList);
+      } catch (error) {
+        console.error("Failed to restore admin session", error);
+        sessionStorage.removeItem("prideUser");
+        navigate("/");
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    loadDashboard();
   }, [navigate]);
 
   const dashboardStats = useMemo(() => {
@@ -61,6 +73,10 @@ export default function AdminDashboard() {
       (total, item) => total + item.quantity,
       0,
     );
+    const totalRevenue = orders.reduce(
+      (total, order) => total + Number(order.amount || 0),
+      0,
+    );
 
     return {
       totalProducts: products.length,
@@ -68,15 +84,16 @@ export default function AdminDashboard() {
       lowStockProducts,
       categoryCount,
       totalCartUnits,
+      totalRevenue,
     };
-  }, [cartItems, products]);
+  }, [cartItems, orders, products]);
 
   const handleLogout = () => {
     sessionStorage.removeItem("prideUser");
     navigate("/");
   };
 
-  if (!adminUser) {
+  if (!adminUser || loading) {
     return null;
   }
 
@@ -103,10 +120,10 @@ export default function AdminDashboard() {
       color: "bg-[#eefbf3] text-[#1d8f4e]",
     },
     {
-      label: "Wishlist Saves",
-      value: wishlistItems.length,
-      note: "Products customers saved",
-      icon: FaHeart,
+      label: "Orders",
+      value: orders.length,
+      note: "Paid orders recorded",
+      icon: FaClipboardList,
       color: "bg-[#fff7e9] text-[#b97812]",
     },
   ];
@@ -139,10 +156,10 @@ export default function AdminDashboard() {
             <div className="grid gap-3 sm:grid-cols-2">
               <div className="rounded-[1.6rem] bg-[#fff5f8] p-4">
                 <p className="text-xs uppercase tracking-[0.24em] text-[#9d245a]">
-                  Inventory value
+                  Revenue collected
                 </p>
                 <p className="mt-3 text-2xl font-semibold text-slate-900">
-                  Rs {dashboardStats.totalInventoryValue}
+                  Rs {dashboardStats.totalRevenue}
                 </p>
               </div>
               <div className="rounded-[1.6rem] bg-slate-50 p-4">

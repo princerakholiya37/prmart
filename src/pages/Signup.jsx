@@ -20,6 +20,9 @@ export default function Signup() {
   const [verified, setVerified] = useState(false);
   const [showOtpScreen, setShowOtpScreen] = useState(false);
   const [otpArray, setOtpArray] = useState(new Array(6).fill(""));
+  const [sendingOtp, setSendingOtp] = useState(false);
+  const [verifyingOtp, setVerifyingOtp] = useState(false);
+  const [signingUp, setSigningUp] = useState(false);
 
   const [timer, setTimer] = useState(30);
   const [canResend, setCanResend] = useState(false);
@@ -30,12 +33,10 @@ export default function Signup() {
 
     const newOtp = [...otpArray];
 
-    // allow empty (delete)
-    newOtp[index] = value || "";
+    newOtp[index] = value.slice(-1) || "";
     setOtpArray(newOtp);
 
-    // move to next input
-    if (index < 5) {
+    if (value && index < 5) {
       e.target.nextSibling.focus();
     }
   };
@@ -83,53 +84,97 @@ export default function Signup() {
   }, [timer, showOtpScreen]);
 
   const handleChange = (e) => {
-    setFormData({ ...formData, [e.target.name]: e.target.value });
-  };
+    const { name, value } = e.target;
+    const nextValue = name === "email" ? value.trim().toLowerCase() : value;
 
-  const sendOtp = async () => {
-    const res = await fetch(
-      `${process.env.REACT_APP_API_URL}/api/auth/send-otp`,
-      {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email: formData.email }),
-      },
-    );
+    setFormData({ ...formData, [name]: nextValue });
 
-    const data = await res.json();
-
-    if (data.success) {
+    if (name === "email") {
+      setVerified(false);
+      setShowOtpScreen(false);
       resetOtp();
-      setShowOtpScreen(true);
       setTimer(30);
       setCanResend(false);
-    } else {
-      alert(data.message);
+    }
+  };
+
+  const isValidEmail = (email) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+
+  const sendOtp = async () => {
+    if (!formData.email) {
+      alert("Please enter email first");
+      return;
+    }
+
+    if (!isValidEmail(formData.email)) {
+      alert("Please enter a valid email address");
+      return;
+    }
+
+    try {
+      setSendingOtp(true);
+
+      const res = await fetch(
+        `${process.env.REACT_APP_API_URL}/api/auth/send-otp`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ email: formData.email }),
+        },
+      );
+
+      const data = await res.json();
+
+      if (data.success) {
+        resetOtp();
+        setShowOtpScreen(true);
+        setTimer(30);
+        setCanResend(false);
+      } else {
+        alert(data.message);
+      }
+    } catch (error) {
+      alert("Unable to send OTP right now");
+    } finally {
+      setSendingOtp(false);
     }
   };
 
   const verifyOtp = async () => {
-    const res = await fetch(
-      `${process.env.REACT_APP_API_URL}/api/auth/verify-signup`,
-      {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          ...formData,
-          otp: otpArray.join(""),
-        }),
-      },
-    );
+    if (otpArray.join("").length !== 6) {
+      alert("Please enter the 6-digit OTP");
+      return;
+    }
 
-    const data = await res.json();
+    try {
+      setVerifyingOtp(true);
 
-    if (data.success) {
-      setVerified(true);
-      resetOtp();
-      setShowOtpScreen(false);
-      alert("Email verified successfully");
-    } else {
-      alert(data.message);
+      const res = await fetch(
+        `${process.env.REACT_APP_API_URL}/api/auth/verify-signup`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            ...formData,
+            otp: otpArray.join(""),
+          }),
+        },
+      );
+
+      const data = await res.json();
+
+      if (data.success) {
+        setVerified(true);
+        resetOtp();
+        setShowOtpScreen(false);
+        alert("Email verified successfully");
+      } else {
+        alert(data.message);
+      }
+    } catch (error) {
+      alert("Unable to verify OTP right now");
+    } finally {
+      setVerifyingOtp(false);
     }
   };
 
@@ -174,24 +219,32 @@ export default function Signup() {
       return;
     }
 
-    const res = await fetch(
-      `${process.env.REACT_APP_API_URL}/api/auth/signup`,
-      {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          ...formData,
-        }),
-      },
-    );
+    try {
+      setSigningUp(true);
 
-    const data = await res.json();
+      const res = await fetch(
+        `${process.env.REACT_APP_API_URL}/api/auth/signup`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            ...formData,
+          }),
+        },
+      );
 
-    if (data.success) {
-      alert("Account created successfully");
-      navigate("/");
-    } else {
-      alert(data.message);
+      const data = await res.json();
+
+      if (data.success) {
+        alert("Account created successfully");
+        navigate("/");
+      } else {
+        alert(data.message);
+      }
+    } catch (error) {
+      alert("Signup failed right now");
+    } finally {
+      setSigningUp(false);
     }
   };
 
@@ -387,11 +440,13 @@ export default function Signup() {
                         <MdOutlineEmail className="absolute left-3 top-1/2 -translate-y-1/2 text-[#9d245a] text-[20px]" />
                         <input
                           name="email"
+                          type="email"
                           placeholder="you@example.com"
                           disabled={verified}
                           className={`w-full p-3 pl-10 border border-gray-200 rounded-xl focus:ring-1 focus:ring-[#9d245a] focus:outline-[#9d245a] bg-slate-50 ${
                             verified ? "bg-gray-100 cursor-not-allowed" : ""
                           }`}
+                          value={formData.email}
                           onChange={handleChange}
                           required
                         />
@@ -402,9 +457,10 @@ export default function Signup() {
                     <button
                       type="button"
                       onClick={sendOtp}
-                      className="bg-[#9d245a] text-white px-4 rounded-xl hover:opacity-90"
+                      disabled={sendingOtp}
+                      className="bg-[#9d245a] text-white px-4 rounded-xl hover:opacity-90 disabled:opacity-60 disabled:cursor-not-allowed"
                     >
-                      Send OTP
+                      {sendingOtp ? "Sending..." : "Send OTP"}
                     </button>
                   ) : (
                     <div className="flex items-center gap-2 bg-green-100 text-green-600 px-3 py-2 rounded-xl">
@@ -461,8 +517,11 @@ export default function Signup() {
                 </div>
 
                 {/* Button */}
-                <button className="w-full bg-[#9d245a] text-white py-3 rounded-xl font-medium shadow-md hover:opacity-90">
-                  Create Account
+                <button
+                  disabled={signingUp}
+                  className="w-full bg-[#9d245a] text-white py-3 rounded-xl font-medium shadow-md hover:opacity-90 disabled:opacity-60 disabled:cursor-not-allowed"
+                >
+                  {signingUp ? "Creating..." : "Create Account"}
                 </button>
 
                 <p className="text-center text-xs text-gray-400">
@@ -508,14 +567,15 @@ export default function Signup() {
                   {/* VERIFY BUTTON */}
                   <button
                     onClick={verifyOtp}
-                  className="bg-[#9d245a] text-white py-3 rounded-xl font-semibold shadow-md hover:opacity-90 transition"
+                    disabled={verifyingOtp}
+                  className="bg-[#9d245a] text-white py-3 rounded-xl font-semibold shadow-md hover:opacity-90 transition disabled:opacity-60 disabled:cursor-not-allowed"
                   >
-                    Verify OTP
+                    {verifyingOtp ? "Verifying..." : "Verify OTP"}
                   </button>
 
                   {/* RESEND */}
                   <p className="text-sm text-gray-400 text-center mt-4">
-                    Didnâ€™t receive code?{" "}
+                    Didn't receive code?{" "}
                     {canResend ? (
                       <span
                         onClick={sendOtp}

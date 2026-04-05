@@ -8,7 +8,7 @@ import {
   FaTags,
 } from "react-icons/fa";
 import { getWishlistItems, toggleWishlistItem } from "../utils/wishlist";
-import { getManagedProducts } from "../utils/productStore";
+import { fetchProducts } from "../services/products";
 
 const sortOptions = [
   { value: "featured", label: "Featured" },
@@ -26,17 +26,43 @@ export default function Products() {
   const [sortBy, setSortBy] = useState("featured");
   const [wishlistItems, setWishlistItems] = useState([]);
   const [products, setProducts] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [errorMessage, setErrorMessage] = useState("");
 
-  useEffect(() => {
-    const storedUser = sessionStorage.getItem("prideUser");
-
-    if (!storedUser) {
-      navigate("/");
-      return;
+  const maxAvailablePrice = useMemo(() => {
+    if (!products.length) {
+      return 2000;
     }
 
-    setWishlistItems(getWishlistItems());
-    setProducts(getManagedProducts());
+    return Math.max(...products.map((product) => Number(product.price)), 2000);
+  }, [products]);
+
+  useEffect(() => {
+    setPriceLimit(maxAvailablePrice);
+  }, [maxAvailablePrice]);
+
+  useEffect(() => {
+    const loadProducts = async () => {
+      const storedUser = sessionStorage.getItem("prideUser");
+
+      if (!storedUser) {
+        navigate("/");
+        return;
+      }
+
+      try {
+        setWishlistItems(getWishlistItems());
+        const productList = await fetchProducts();
+        setProducts(productList);
+      } catch (error) {
+        console.error("Failed to load products", error);
+        setErrorMessage("Unable to load products right now.");
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    loadProducts();
   }, [navigate]);
 
   const handleWishlistToggle = (product) => {
@@ -94,7 +120,7 @@ export default function Products() {
   const resetFilters = () => {
     setSearch("");
     setSelectedCategory("All");
-    setPriceLimit(2000);
+    setPriceLimit(maxAvailablePrice);
     setSortBy("featured");
   };
 
@@ -203,7 +229,7 @@ export default function Products() {
                 <input
                   type="range"
                   min="200"
-                  max="2000"
+                  max={maxAvailablePrice}
                   step="100"
                   value={priceLimit}
                   onChange={(event) => setPriceLimit(Number(event.target.value))}
@@ -239,6 +265,23 @@ export default function Products() {
           </aside>
 
           <div className="space-y-5">
+            {errorMessage && (
+              <div className="rounded-[1.6rem] border border-[#f0c2d4] bg-[#fff5f8] px-5 py-4 text-sm font-medium text-[#9d245a]">
+                {errorMessage}
+              </div>
+            )}
+
+            {loading ? (
+              <div className="rounded-[2rem] border border-[#f4dbe5] bg-white p-10 text-center shadow-[0_20px_60px_rgba(15,23,42,0.06)]">
+                <h3 className="text-2xl font-semibold text-slate-900">
+                  Loading products...
+                </h3>
+                <p className="mt-3 text-sm text-slate-500">
+                  Fetching the latest catalog from the database.
+                </p>
+              </div>
+            ) : (
+              <>
             <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
               {filteredProducts.map((product) => (
                 <article
@@ -327,6 +370,8 @@ export default function Products() {
                   Clear Filters
                 </button>
               </div>
+            )}
+              </>
             )}
           </div>
         </section>

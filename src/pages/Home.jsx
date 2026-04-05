@@ -11,38 +11,31 @@ import {
   FaUserCircle,
 } from "react-icons/fa";
 import { getWishlistItems } from "../utils/wishlist";
-
-const quickStats = [
-  { label: "Orders", value: "24", note: "Delivered smoothly" },
-  { label: "Wishlist", value: "11", note: "Saved for later" },
-  { label: "Savings", value: "Rs 3,450", note: "Across recent purchases" },
-];
+import { fetchMyOrders } from "../services/orders";
 
 const highlights = [
   {
     title: "Fast delivery slots",
     description: "Choose from same-day and scheduled delivery options.",
+    path: "/delivery-slots",
   },
   {
     title: "Trusted product picks",
     description: "Browse top-rated essentials and trending store items.",
+    path: "/product-picks",
   },
   {
     title: "Easy order tracking",
     description: "Stay updated from checkout to doorstep delivery.",
+    path: "/order-tracking-info",
   },
-];
-
-const recentOrders = [
-  { item: "Daily grocery basket", status: "Out for delivery", amount: "Rs 799" },
-  { item: "Kitchen essentials combo", status: "Packed", amount: "Rs 1,249" },
-  { item: "Personal care refill", status: "Delivered", amount: "Rs 459" },
 ];
 
 export default function Home() {
   const navigate = useNavigate();
   const [user, setUser] = useState(null);
   const [wishlistCount, setWishlistCount] = useState(0);
+  const [orders, setOrders] = useState([]);
 
   useEffect(() => {
     const storedUser = sessionStorage.getItem("prideUser");
@@ -53,8 +46,17 @@ export default function Home() {
     }
 
     try {
-      setUser(JSON.parse(storedUser));
+      const parsedUser = JSON.parse(storedUser);
+      setUser(parsedUser);
       setWishlistCount(getWishlistItems().length);
+
+      if (parsedUser?.email) {
+        fetchMyOrders(parsedUser.email)
+          .then((data) => setOrders(data))
+          .catch((error) => {
+            console.error("Failed to load home orders", error);
+          });
+      }
     } catch (error) {
       console.error("Failed to read user session", error);
       sessionStorage.removeItem("prideUser");
@@ -66,6 +68,21 @@ export default function Home() {
     if (!user?.name) return "User";
     return user.name.trim().split(" ")[0];
   }, [user]);
+
+  const quickStats = useMemo(() => {
+    const totalSpent = orders.reduce(
+      (total, order) => total + Number(order.amount || 0),
+      0,
+    );
+
+    return [
+      { label: "Orders", value: orders.length, note: "Paid orders saved" },
+      { label: "Wishlist", value: wishlistCount, note: "Saved for later" },
+      { label: "Spending", value: `Rs ${totalSpent}`, note: "Across paid purchases" },
+    ];
+  }, [orders, wishlistCount]);
+
+  const recentOrders = useMemo(() => orders.slice(0, 3), [orders]);
 
   const handleLogout = () => {
     sessionStorage.removeItem("prideUser");
@@ -164,6 +181,14 @@ export default function Home() {
                   <FaHeart />
                   Wishlist ({wishlistCount})
                 </button>
+                <button
+                  type="button"
+                  onClick={() => navigate("/orders")}
+                  className="inline-flex items-center justify-center gap-2 rounded-[1.4rem] border border-white/25 bg-white/10 px-5 py-4 text-sm font-semibold text-white transition hover:bg-white/15 sm:col-span-2"
+                >
+                  <FaBoxOpen />
+                  View My Orders
+                </button>
               </div>
             </div>
           </section>
@@ -208,6 +233,13 @@ export default function Home() {
                 <p className="mt-3 text-sm leading-6 text-[#8a3357]">
                   Add your saved address to speed up checkout and order tracking.
                 </p>
+                <button
+                  type="button"
+                  onClick={() => navigate("/profile")}
+                  className="mt-4 rounded-[1rem] bg-white px-4 py-3 text-sm font-semibold text-[#9d245a] transition hover:bg-rose-50"
+                >
+                  Open My Profile
+                </button>
               </div>
             </div>
           </aside>
@@ -248,6 +280,7 @@ export default function Home() {
                     </p>
                     <button
                       type="button"
+                      onClick={() => navigate(item.path)}
                       className="mt-5 inline-flex items-center gap-2 text-sm font-semibold text-[#9d245a]"
                     >
                       Explore
@@ -271,6 +304,7 @@ export default function Home() {
               </div>
               <button
                 type="button"
+                onClick={() => navigate("/orders")}
                 className="rounded-full border border-slate-200 px-4 py-2 text-sm font-semibold text-slate-600 transition hover:bg-slate-50"
               >
                 View all
@@ -278,27 +312,33 @@ export default function Home() {
             </div>
 
             <div className="mt-6 space-y-4">
-              {recentOrders.map((order) => (
+              {recentOrders.length ? recentOrders.map((order) => (
                 <div
-                  key={`${order.item}-${order.amount}`}
+                  key={order.id}
                   className="flex flex-col gap-4 rounded-[1.5rem] border border-slate-100 bg-slate-50 p-4 sm:flex-row sm:items-center sm:justify-between"
                 >
                   <div>
                     <p className="text-base font-semibold text-slate-900">
-                      {order.item}
+                      {order.items?.[0]?.name || "Order"}
                     </p>
-                    <p className="mt-1 text-sm text-slate-500">{order.status}</p>
+                    <p className="mt-1 text-sm text-slate-500">
+                      {new Date(order.created_at).toLocaleDateString()}
+                    </p>
                   </div>
                   <div className="flex items-center justify-between gap-3 sm:justify-end">
                     <span className="rounded-full bg-[#ffe4ee] px-3 py-2 text-xs font-semibold uppercase tracking-[0.2em] text-[#9d245a]">
-                      {order.status}
+                      {order.payment_status}
                     </span>
                     <p className="text-base font-semibold text-slate-900">
-                      {order.amount}
+                      Rs {order.amount}
                     </p>
                   </div>
                 </div>
-              ))}
+              )) : (
+                <div className="rounded-[1.5rem] border border-dashed border-slate-200 bg-slate-50 p-6 text-sm text-slate-500">
+                  No paid orders yet. Your recent checkout history will appear here.
+                </div>
+              )}
             </div>
           </section>
         </main>

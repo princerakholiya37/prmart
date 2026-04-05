@@ -2,7 +2,6 @@ import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { FaArrowLeft, FaShoppingBag, FaTrashAlt } from "react-icons/fa";
 import { getCartItems, saveCartItems } from "../utils/cart";
-
 export default function Cart() {
   const navigate = useNavigate();
   const [cartItems, setCartItems] = useState([]);
@@ -181,6 +180,8 @@ export default function Cart() {
 
             <button
               type="button"
+              onClick={() => navigate("/checkout")}
+              disabled={!cartItems.length}
               className="mt-6 w-full rounded-[1.4rem] bg-[#9d245a] px-5 py-4 text-sm font-semibold text-white transition hover:bg-[#861d4c]"
             >
               Proceed to Checkout

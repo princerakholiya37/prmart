@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { FaArrowLeft, FaHeart, FaShoppingBag, FaStar, FaTruck } from "react-icons/fa";
 import { addItemToCart, getCartItems } from "../utils/cart";
-import { getManagedProducts } from "../utils/productStore";
+import { fetchProducts } from "../services/products";
 import { getWishlistItems, toggleWishlistItem } from "../utils/wishlist";
 
 export default function ProductDetails() {
@@ -13,20 +13,34 @@ export default function ProductDetails() {
   const [isWishlisted, setIsWishlisted] = useState(false);
   const [message, setMessage] = useState("");
   const [products, setProducts] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [errorMessage, setErrorMessage] = useState("");
 
   useEffect(() => {
-    const storedUser = sessionStorage.getItem("prideUser");
+    const loadProductDetails = async () => {
+      const storedUser = sessionStorage.getItem("prideUser");
 
-    if (!storedUser) {
-      navigate("/");
-      return;
-    }
+      if (!storedUser) {
+        navigate("/");
+        return;
+      }
 
-    const cartItems = getCartItems();
-    setCartCount(cartItems.reduce((total, item) => total + item.quantity, 0));
-    const wishlistItems = getWishlistItems();
-    setWishlistCount(wishlistItems.length);
-    setProducts(getManagedProducts());
+      try {
+        const cartItems = getCartItems();
+        setCartCount(cartItems.reduce((total, item) => total + item.quantity, 0));
+        const wishlistItems = getWishlistItems();
+        setWishlistCount(wishlistItems.length);
+        const productList = await fetchProducts();
+        setProducts(productList);
+      } catch (error) {
+        console.error("Failed to load product details", error);
+        setErrorMessage("Unable to load product details right now.");
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    loadProductDetails();
   }, [navigate]);
 
   const product = useMemo(
@@ -35,10 +49,10 @@ export default function ProductDetails() {
   );
 
   useEffect(() => {
-    if (!product) {
+    if (!loading && !product) {
       navigate("/products");
     }
-  }, [navigate, product]);
+  }, [loading, navigate, product]);
 
   useEffect(() => {
     if (!product) {
@@ -59,6 +73,37 @@ export default function ProductDetails() {
         : "Product removed from wishlist.",
     );
   };
+
+  if (loading) {
+    return (
+      <div className="min-h-screen grid place-items-center bg-[radial-gradient(circle_at_top,#ffe6ee_0%,#fff8fb_46%,#ffffff_100%)] px-4 text-slate-900">
+        <div className="rounded-[2rem] border border-[#f4dbe5] bg-white p-8 text-center shadow-[0_20px_60px_rgba(15,23,42,0.08)]">
+          <h2 className="text-2xl font-semibold">Loading product...</h2>
+          <p className="mt-3 text-sm text-slate-500">
+            Fetching details from the database.
+          </p>
+        </div>
+      </div>
+    );
+  }
+
+  if (errorMessage) {
+    return (
+      <div className="min-h-screen grid place-items-center bg-[radial-gradient(circle_at_top,#ffe6ee_0%,#fff8fb_46%,#ffffff_100%)] px-4 text-slate-900">
+        <div className="rounded-[2rem] border border-[#f0c2d4] bg-white p-8 text-center shadow-[0_20px_60px_rgba(15,23,42,0.08)]">
+          <h2 className="text-2xl font-semibold">Unable to load product</h2>
+          <p className="mt-3 text-sm text-slate-500">{errorMessage}</p>
+          <button
+            type="button"
+            onClick={() => navigate("/products")}
+            className="mt-5 rounded-2xl bg-[#9d245a] px-5 py-3 text-sm font-semibold text-white transition hover:bg-[#861d4c]"
+          >
+            Back to Products
+          </button>
+        </div>
+      </div>
+    );
+  }
 
   if (!product) {
     return null;
@@ -113,12 +158,34 @@ export default function ProductDetails() {
 
         <main className="mt-6 grid gap-6 lg:grid-cols-[1.05fr_0.95fr]">
           <section className="overflow-hidden rounded-[2rem] border border-[#f4dbe5] bg-white shadow-[0_20px_60px_rgba(15,23,42,0.08)]">
-            <div className="h-[320px] bg-slate-100 sm:h-[420px]">
+            <div className="bg-[linear-gradient(180deg,#fff7fa_0%,#fff1f6_100%)] p-4 sm:p-6">
               <img
                 src={product.image}
                 alt={product.name}
-                className="h-full w-full object-cover"
+                className="max-h-[520px] w-full rounded-[1.5rem] object-contain"
               />
+            </div>
+
+            <div className="border-t border-[#f4dbe5] bg-[linear-gradient(135deg,#fffafc_0%,#fff1f6_52%,#fff8ef_100%)] p-5">
+              <div className="flex flex-wrap items-center gap-3">
+                <span className="rounded-full bg-white/90 px-4 py-2 text-xs font-semibold uppercase tracking-[0.22em] text-[#9d245a] shadow-sm">
+                  {product.category}
+                </span>
+                <span className="rounded-full bg-white/90 px-4 py-2 text-xs font-semibold uppercase tracking-[0.22em] text-slate-600 shadow-sm">
+                  {product.tag}
+                </span>
+              </div>
+
+              <div className="mt-4 grid gap-3 sm:grid-cols-3">
+                {product.highlights.slice(0, 3).map((item) => (
+                  <div
+                    key={item}
+                    className="rounded-[1.2rem] border border-white/80 bg-white/80 px-4 py-3 text-sm font-medium text-slate-600 shadow-sm backdrop-blur"
+                  >
+                    {item}
+                  </div>
+                ))}
+              </div>
             </div>
           </section>
 
