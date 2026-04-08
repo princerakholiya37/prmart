@@ -368,7 +368,7 @@ export default function Signup() {
             {/* Mobile Logo */}
             <div className="flex md:hidden items-center gap-3 mb-6">
               <div className="w-10 rounded-lg overflow-hidden">
-                <img src="/assets/image/logo.jpeg" alt="PRide Logo" />
+                <img src="/assets/image/logo.jpeg" alt="PR Mart Logo" className="outline-2 outline-[#9d245a] outline-offset-2" />
               </div>
               <div>
                 <h1 className="text-sm font-semibold">PR Mart</h1>
