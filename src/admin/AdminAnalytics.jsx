@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useOutletContext } from "react-router-dom";
 import {
   FaBoxOpen,
   FaChartLine,
@@ -8,14 +8,12 @@ import {
   FaLayerGroup,
   FaUsers,
 } from "react-icons/fa";
-import AdminLayout from "./AdminLayout";
 import { fetchCustomers } from "../services/customers";
 import { fetchAllOrders } from "../services/orders";
 import { fetchProducts } from "../services/products";
 
 export default function AdminAnalytics() {
-  const navigate = useNavigate();
-  const [adminUser, setAdminUser] = useState(null);
+  const { adminUser } = useOutletContext();
   const [products, setProducts] = useState([]);
   const [orders, setOrders] = useState([]);
   const [customers, setCustomers] = useState([]);
@@ -24,23 +22,7 @@ export default function AdminAnalytics() {
 
   useEffect(() => {
     const loadAnalytics = async () => {
-      const storedUser = sessionStorage.getItem("prideUser");
-
-      if (!storedUser) {
-        navigate("/");
-        return;
-      }
-
       try {
-        const parsedUser = JSON.parse(storedUser);
-
-        if (parsedUser?.role !== "admin") {
-          navigate("/");
-          return;
-        }
-
-        setAdminUser(parsedUser);
-
         const [productList, orderList, customerList] = await Promise.all([
           fetchProducts(),
           fetchAllOrders(),
@@ -59,7 +41,7 @@ export default function AdminAnalytics() {
     };
 
     loadAnalytics();
-  }, [navigate]);
+  }, []);
 
   const analytics = useMemo(() => {
     const totalRevenue = orders.reduce(
@@ -130,11 +112,6 @@ export default function AdminAnalytics() {
     };
   }, [customers, orders, products]);
 
-  const handleLogout = () => {
-    sessionStorage.removeItem("prideUser");
-    navigate("/");
-  };
-
   if (!adminUser || loading) {
     return null;
   }
@@ -171,11 +148,6 @@ export default function AdminAnalytics() {
   ];
 
   return (
-    <AdminLayout
-      adminName={adminUser.name || "Admin"}
-      adminEmail={adminUser.email || "admin@gmail.com"}
-      onLogout={handleLogout}
-    >
       <div className="space-y-6">
         <header className="rounded-[2rem] bg-white p-5 shadow-[0_20px_60px_rgba(15,23,42,0.08)] sm:p-6">
           <div className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
@@ -434,6 +406,5 @@ export default function AdminAnalytics() {
           </>
         )}
       </div>
-    </AdminLayout>
   );
 }

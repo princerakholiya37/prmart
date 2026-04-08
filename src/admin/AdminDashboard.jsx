@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useOutletContext } from "react-router-dom";
 import {
   FaBoxOpen,
   FaCartPlus,
@@ -9,15 +9,13 @@ import {
   FaLayerGroup,
   FaUsers,
 } from "react-icons/fa";
-import AdminLayout from "./AdminLayout";
 import { getCartItems } from "../utils/cart";
 import { getWishlistItems } from "../utils/wishlist";
 import { fetchProducts } from "../services/products";
 import { fetchAllOrders } from "../services/orders";
 
 export default function AdminDashboard() {
-  const navigate = useNavigate();
-  const [adminUser, setAdminUser] = useState(null);
+  const { adminUser } = useOutletContext();
   const [cartItems, setCartItems] = useState([]);
   const [wishlistItems, setWishlistItems] = useState([]);
   const [products, setProducts] = useState([]);
@@ -26,22 +24,7 @@ export default function AdminDashboard() {
 
   useEffect(() => {
     const loadDashboard = async () => {
-      const storedUser = sessionStorage.getItem("prideUser");
-
-      if (!storedUser) {
-        navigate("/");
-        return;
-      }
-
       try {
-        const parsedUser = JSON.parse(storedUser);
-
-        if (parsedUser?.role !== "admin") {
-          navigate("/");
-          return;
-        }
-
-        setAdminUser(parsedUser);
         setCartItems(getCartItems());
         setWishlistItems(getWishlistItems());
         const productList = await fetchProducts();
@@ -50,15 +33,13 @@ export default function AdminDashboard() {
         setOrders(orderList);
       } catch (error) {
         console.error("Failed to restore admin session", error);
-        sessionStorage.removeItem("prideUser");
-        navigate("/");
       } finally {
         setLoading(false);
       }
     };
 
     loadDashboard();
-  }, [navigate]);
+  }, []);
 
   const dashboardStats = useMemo(() => {
     const totalInventoryValue = products.reduce(
@@ -87,11 +68,6 @@ export default function AdminDashboard() {
       totalRevenue,
     };
   }, [cartItems, orders, products]);
-
-  const handleLogout = () => {
-    sessionStorage.removeItem("prideUser");
-    navigate("/");
-  };
 
   if (!adminUser || loading) {
     return null;
@@ -131,11 +107,6 @@ export default function AdminDashboard() {
   const categoryPerformance = [...new Set(products.map((product) => product.category))];
 
   return (
-    <AdminLayout
-      adminName={adminUser.name || "Admin"}
-      adminEmail={adminUser.email || "admin@gmail.com"}
-      onLogout={handleLogout}
-    >
       <div className="space-y-6">
         <header className="rounded-[2rem] bg-white p-5 shadow-[0_20px_60px_rgba(15,23,42,0.08)] sm:p-6">
           <div className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
@@ -300,6 +271,5 @@ export default function AdminDashboard() {
           </div>
         </section>
       </div>
-    </AdminLayout>
   );
 }

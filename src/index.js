@@ -20,6 +20,7 @@ import AdminAnalytics from "./admin/AdminAnalytics";
 import AdminCustomers from "./admin/AdminCustomers";
 import AdminOrders from "./admin/AdminOrders";
 import AdminProducts from "./admin/AdminProducts";
+import AdminShell from "./admin/AdminShell";
 import NotFound from "./pages/NotFound";
 import './index.css'
 
@@ -42,11 +43,13 @@ root.render(
         <Route path="/wishlist" element={<Wishlist />} />
         <Route path="/orders" element={<MyOrders />} />
         <Route path="/orders/:orderId/success" element={<OrderSuccess />} />
-        <Route path="/admin" element={<AdminDashboard />} />
-        <Route path="/admin/products" element={<AdminProducts />} />
-        <Route path="/admin/orders" element={<AdminOrders />} />
-        <Route path="/admin/customers" element={<AdminCustomers />} />
-        <Route path="/admin/analytics" element={<AdminAnalytics />} />
+        <Route path="/admin" element={<AdminShell />}>
+          <Route index element={<AdminDashboard />} />
+          <Route path="products" element={<AdminProducts />} />
+          <Route path="orders" element={<AdminOrders />} />
+          <Route path="customers" element={<AdminCustomers />} />
+          <Route path="analytics" element={<AdminAnalytics />} />
+        </Route>
         <Route path="*" element={<NotFound />} />
       </Routes>
     </BrowserRouter>

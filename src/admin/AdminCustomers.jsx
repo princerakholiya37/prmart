@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useOutletContext } from "react-router-dom";
 import {
   FaEnvelope,
   FaMapMarkerAlt,
@@ -7,36 +7,21 @@ import {
   FaSearch,
   FaUsers,
 } from "react-icons/fa";
-import AdminLayout from "./AdminLayout";
 import { fetchCustomers } from "../services/customers";
 
 export default function AdminCustomers() {
-  const navigate = useNavigate();
-  const [adminUser, setAdminUser] = useState(null);
+  const visibleCustomerCount = 6;
+  const { adminUser } = useOutletContext();
   const [customers, setCustomers] = useState([]);
   const [search, setSearch] = useState("");
+  const [customerWindowStart, setCustomerWindowStart] = useState(0);
   const [selectedCustomerId, setSelectedCustomerId] = useState(null);
   const [loading, setLoading] = useState(true);
   const [errorMessage, setErrorMessage] = useState("");
 
   useEffect(() => {
     const loadCustomers = async () => {
-      const storedUser = sessionStorage.getItem("prideUser");
-
-      if (!storedUser) {
-        navigate("/");
-        return;
-      }
-
       try {
-        const parsedUser = JSON.parse(storedUser);
-
-        if (parsedUser?.role !== "admin") {
-          navigate("/");
-          return;
-        }
-
-        setAdminUser(parsedUser);
         const customerList = await fetchCustomers();
         setCustomers(customerList);
         if (customerList.length) {
@@ -51,7 +36,7 @@ export default function AdminCustomers() {
     };
 
     loadCustomers();
-  }, [navigate]);
+  }, []);
 
   const filteredCustomers = useMemo(() => {
     const normalizedSearch = search.trim().toLowerCase();
@@ -71,6 +56,21 @@ export default function AdminCustomers() {
   }, [customers, search]);
 
   useEffect(() => {
+    setCustomerWindowStart(0);
+  }, [search]);
+
+  useEffect(() => {
+    const maxStartIndex = Math.max(
+      filteredCustomers.length - visibleCustomerCount,
+      0,
+    );
+
+    if (customerWindowStart > maxStartIndex) {
+      setCustomerWindowStart(maxStartIndex);
+    }
+  }, [customerWindowStart, filteredCustomers.length, visibleCustomerCount]);
+
+  useEffect(() => {
     if (!filteredCustomers.length) {
       setSelectedCustomerId(null);
       return;
@@ -84,21 +84,26 @@ export default function AdminCustomers() {
   const selectedCustomer =
     filteredCustomers.find((customer) => customer.id === selectedCustomerId) || null;
 
-  const handleLogout = () => {
-    sessionStorage.removeItem("prideUser");
-    navigate("/");
-  };
+  const visibleCustomers = useMemo(
+    () =>
+      filteredCustomers.slice(
+        customerWindowStart,
+        customerWindowStart + visibleCustomerCount,
+      ),
+    [customerWindowStart, filteredCustomers, visibleCustomerCount],
+  );
+
+  const canSlideCustomers = filteredCustomers.length > visibleCustomerCount;
+  const maxCustomerStartIndex = Math.max(
+    filteredCustomers.length - visibleCustomerCount,
+    0,
+  );
 
   if (!adminUser || loading) {
     return null;
   }
 
   return (
-    <AdminLayout
-      adminName={adminUser.name || "Admin"}
-      adminEmail={adminUser.email || "admin@gmail.com"}
-      onLogout={handleLogout}
-    >
       <div className="space-y-6">
         <header className="rounded-[2rem] bg-white p-5 shadow-[0_20px_60px_rgba(15,23,42,0.08)] sm:p-6">
           <div className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
@@ -166,7 +171,7 @@ export default function AdminCustomers() {
 
               <div className="mt-6 space-y-4">
                 {filteredCustomers.length ? (
-                  filteredCustomers.map((customer) => (
+                  visibleCustomers.map((customer) => (
                     <button
                       key={customer.id}
                       type="button"
@@ -198,6 +203,60 @@ export default function AdminCustomers() {
                   </div>
                 )}
               </div>
+
+              {canSlideCustomers && (
+                <div className="mt-4 rounded-[1.6rem] border border-slate-100 bg-white p-4 shadow-sm">
+                  <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                    <p className="text-sm font-medium text-slate-600">
+                      Showing {customerWindowStart + 1}-
+                      {Math.min(
+                        customerWindowStart + visibleCustomerCount,
+                        filteredCustomers.length,
+                      )}{" "}
+                      of {filteredCustomers.length} customers
+                    </p>
+
+                    <div className="flex gap-2">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setCustomerWindowStart((current) =>
+                            Math.max(current - 1, 0),
+                          )
+                        }
+                        disabled={customerWindowStart === 0}
+                        className="rounded-[1rem] border border-slate-200 px-4 py-2 text-sm font-semibold text-slate-600 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
+                      >
+                        Prev
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setCustomerWindowStart((current) =>
+                            Math.min(current + 1, maxCustomerStartIndex),
+                          )
+                        }
+                        disabled={customerWindowStart >= maxCustomerStartIndex}
+                        className="rounded-[1rem] bg-[#9d245a] px-4 py-2 text-sm font-semibold text-white transition hover:bg-[#861d4c] disabled:cursor-not-allowed disabled:opacity-50"
+                      >
+                        Next
+                      </button>
+                    </div>
+                  </div>
+
+                  <input
+                    type="range"
+                    min="0"
+                    max={maxCustomerStartIndex}
+                    step="1"
+                    value={customerWindowStart}
+                    onChange={(event) =>
+                      setCustomerWindowStart(Number(event.target.value))
+                    }
+                    className="mt-4 w-full accent-[#9d245a]"
+                  />
+                </div>
+              )}
             </article>
 
             <article className="rounded-[2rem] bg-white p-5 shadow-[0_20px_60px_rgba(15,23,42,0.08)] sm:p-6">
@@ -302,6 +361,5 @@ export default function AdminCustomers() {
           </section>
         )}
       </div>
-    </AdminLayout>
   );
 }

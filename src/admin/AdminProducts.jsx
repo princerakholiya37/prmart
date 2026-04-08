@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useOutletContext } from "react-router-dom";
 import {
   FaEdit,
   FaExclamationTriangle,
@@ -8,7 +8,6 @@ import {
   FaSave,
   FaTrashAlt,
 } from "react-icons/fa";
-import AdminLayout from "./AdminLayout";
 import {
   createProduct,
   deleteProduct,
@@ -31,8 +30,7 @@ const initialForm = {
 
 export default function AdminProducts() {
   const visibleProductCount = 6;
-  const navigate = useNavigate();
-  const [adminUser, setAdminUser] = useState(null);
+  const { adminUser } = useOutletContext();
   const [products, setProducts] = useState([]);
   const [selectedCategory, setSelectedCategory] = useState("All");
   const [search, setSearch] = useState("");
@@ -44,35 +42,18 @@ export default function AdminProducts() {
 
   useEffect(() => {
     const loadAdminProducts = async () => {
-      const storedUser = sessionStorage.getItem("prideUser");
-
-      if (!storedUser) {
-        navigate("/");
-        return;
-      }
-
       try {
-        const parsedUser = JSON.parse(storedUser);
-
-        if (parsedUser?.role !== "admin") {
-          navigate("/");
-          return;
-        }
-
-        setAdminUser(parsedUser);
         const productList = await fetchProducts();
         setProducts(productList);
       } catch (error) {
         console.error("Failed to restore admin session", error);
-        sessionStorage.removeItem("prideUser");
-        navigate("/");
       } finally {
         setLoading(false);
       }
     };
 
     loadAdminProducts();
-  }, [navigate]);
+  }, []);
 
   const categories = useMemo(
     () => ["All", ...new Set(products.map((product) => product.category))],
@@ -118,11 +99,6 @@ export default function AdminProducts() {
 
   const canSlideProducts = filteredProducts.length > visibleProductCount;
   const maxStartIndex = Math.max(filteredProducts.length - visibleProductCount, 0);
-
-  const handleLogout = () => {
-    sessionStorage.removeItem("prideUser");
-    navigate("/");
-  };
 
   const handleChange = (event) => {
     const { name, value } = event.target;
@@ -252,11 +228,6 @@ export default function AdminProducts() {
   }
 
   return (
-    <AdminLayout
-      adminName={adminUser.name || "Admin"}
-      adminEmail={adminUser.email || "admin@gmail.com"}
-      onLogout={handleLogout}
-    >
       <div className="space-y-6">
         <header className="rounded-[2rem] bg-white p-5 shadow-[0_20px_60px_rgba(15,23,42,0.08)] sm:p-6">
           <p className="text-xs font-semibold uppercase tracking-[0.28em] text-[#9d245a]">
@@ -481,6 +452,5 @@ export default function AdminProducts() {
           </article>
         </section>
       </div>
-    </AdminLayout>
   );
 }

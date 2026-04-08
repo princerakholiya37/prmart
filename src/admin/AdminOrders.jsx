@@ -1,35 +1,20 @@
 import { useEffect, useMemo, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useOutletContext } from "react-router-dom";
 import { FaClipboardList, FaReceipt } from "react-icons/fa";
-import AdminLayout from "./AdminLayout";
 import { fetchAllOrders, updateOrderStatus } from "../services/orders";
 
 export default function AdminOrders() {
-  const navigate = useNavigate();
-  const [adminUser, setAdminUser] = useState(null);
+  const visibleOrderCount = 6;
+  const { adminUser } = useOutletContext();
   const [orders, setOrders] = useState([]);
+  const [orderWindowStart, setOrderWindowStart] = useState(0);
   const [loading, setLoading] = useState(true);
   const [errorMessage, setErrorMessage] = useState("");
   const [actionMessage, setActionMessage] = useState("");
 
   useEffect(() => {
     const loadOrders = async () => {
-      const storedUser = sessionStorage.getItem("prideUser");
-
-      if (!storedUser) {
-        navigate("/");
-        return;
-      }
-
       try {
-        const parsedUser = JSON.parse(storedUser);
-
-        if (parsedUser?.role !== "admin") {
-          navigate("/");
-          return;
-        }
-
-        setAdminUser(parsedUser);
         const orderList = await fetchAllOrders();
         setOrders(orderList);
       } catch (error) {
@@ -41,17 +26,29 @@ export default function AdminOrders() {
     };
 
     loadOrders();
-  }, [navigate]);
+  }, []);
 
   const totalRevenue = useMemo(
     () => orders.reduce((total, order) => total + Number(order.amount || 0), 0),
     [orders],
   );
 
-  const handleLogout = () => {
-    sessionStorage.removeItem("prideUser");
-    navigate("/");
-  };
+  useEffect(() => {
+    const maxStartIndex = Math.max(orders.length - visibleOrderCount, 0);
+
+    if (orderWindowStart > maxStartIndex) {
+      setOrderWindowStart(maxStartIndex);
+    }
+  }, [orders.length, orderWindowStart, visibleOrderCount]);
+
+  const visibleOrders = useMemo(
+    () =>
+      orders.slice(orderWindowStart, orderWindowStart + visibleOrderCount),
+    [orders, orderWindowStart, visibleOrderCount],
+  );
+
+  const canSlideOrders = orders.length > visibleOrderCount;
+  const maxOrderStartIndex = Math.max(orders.length - visibleOrderCount, 0);
 
   const handleStatusChange = async (orderId, status) => {
     try {
@@ -71,11 +68,6 @@ export default function AdminOrders() {
   }
 
   return (
-    <AdminLayout
-      adminName={adminUser.name || "Admin"}
-      adminEmail={adminUser.email || "admin@gmail.com"}
-      onLogout={handleLogout}
-    >
       <div className="space-y-6">
         <header className="rounded-[2rem] bg-white p-5 shadow-[0_20px_60px_rgba(15,23,42,0.08)] sm:p-6">
           <div className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
@@ -129,7 +121,7 @@ export default function AdminOrders() {
                 {actionMessage}
               </div>
             )}
-            {orders.map((order) => (
+            {visibleOrders.map((order) => (
               <article
                 key={order.id}
                 className="rounded-[2rem] bg-white p-5 shadow-[0_20px_60px_rgba(15,23,42,0.08)] sm:p-6"
@@ -225,9 +217,57 @@ export default function AdminOrders() {
                 </div>
               </article>
             ))}
+
+            {canSlideOrders && (
+              <div className="rounded-[1.6rem] border border-slate-100 bg-white p-4 shadow-sm">
+                <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                  <p className="text-sm font-medium text-slate-600">
+                    Showing {orderWindowStart + 1}-
+                    {Math.min(orderWindowStart + visibleOrderCount, orders.length)}{" "}
+                    of {orders.length} orders
+                  </p>
+
+                  <div className="flex gap-2">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setOrderWindowStart((current) => Math.max(current - 1, 0))
+                      }
+                      disabled={orderWindowStart === 0}
+                      className="rounded-[1rem] border border-slate-200 px-4 py-2 text-sm font-semibold text-slate-600 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
+                    >
+                      Prev
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setOrderWindowStart((current) =>
+                          Math.min(current + 1, maxOrderStartIndex),
+                        )
+                      }
+                      disabled={orderWindowStart >= maxOrderStartIndex}
+                      className="rounded-[1rem] bg-[#9d245a] px-4 py-2 text-sm font-semibold text-white transition hover:bg-[#861d4c] disabled:cursor-not-allowed disabled:opacity-50"
+                    >
+                      Next
+                    </button>
+                  </div>
+                </div>
+
+                <input
+                  type="range"
+                  min="0"
+                  max={maxOrderStartIndex}
+                  step="1"
+                  value={orderWindowStart}
+                  onChange={(event) =>
+                    setOrderWindowStart(Number(event.target.value))
+                  }
+                  className="mt-4 w-full accent-[#9d245a]"
+                />
+              </div>
+            )}
           </section>
         )}
       </div>
-    </AdminLayout>
   );
 }
