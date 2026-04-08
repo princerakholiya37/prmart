@@ -274,7 +274,7 @@ export default function Login() {
               </button>
 
               <p className="text-center text-xs text-gray-400">
-                Donâ€™t have an account?
+                Don't have an account?
                 <Link
                   to={"/signup"}
                   className="text-[#9d245a] ml-1 font-semibold hover:underline"
